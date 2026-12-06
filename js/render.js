@@ -1,5 +1,8 @@
 /* ============================ Rendering ============================ */
 import { $, ic, esc, toast } from './dom.js';
+
+const isStar = code => state.starred.includes(code);
+const starBtn = code => `<button class="icon-btn sm star-btn ${isStar(code)?'on':''}" data-star="${esc(code)}" aria-pressed="${isStar(code)}" title="${isStar(code)?'Priority module: planned first. Click to unstar':'Make this a priority module: planned first'}" aria-label="Priority: ${esc(code)}">${ic('star')}</button>`;
 import { state, DAYS, DAYFULL, CRIT_DEFS, save, GRID_START, GRID_END, PX_PER_MIN, planAU } from './state.js';
 import { allThemes, applyTheme, deleteTheme, isLightTheme, BUILTIN_THEMES } from './themes.js';
 import {
@@ -101,6 +104,7 @@ function planCardHTML(p){
         <div class="title" title="${esc(c.title)}">${esc(c.title)}</div>
       </div>
       <div class="card-acts">
+        ${starBtn(p.code)}
         <button class="icon-btn sm" data-demote="${esc(p.code)}" title="Move to candidates" aria-label="Move ${esc(p.code)} to candidates">${ic('layers')}</button>
         <button class="icon-btn sm danger" data-remove="${esc(p.code)}" title="Remove from plan" aria-label="Remove ${esc(p.code)} from plan">${ic('x')}</button>
         <span class="chev">${ic('chevron-down')}</span>
@@ -150,6 +154,7 @@ function planHTML(){
       <div class="swatch" style="background:${state.colorOf[code]}"></div>
       <div class="meta"><div class="code">${esc(code)} <span class="tag">${c.au} AU</span></div><div class="title" title="${esc(c.title)}">${esc(c.title)}</div></div>
       <div class="card-acts">
+        ${starBtn(code)}
         <button class="btn sm" data-take="${esc(code)}" title="Move into your plan">${ic('plus')}Take</button>
         <button class="icon-btn sm danger" data-unpool="${esc(code)}" title="Remove candidate" aria-label="Remove ${esc(code)} from candidates">${ic('x')}</button>
       </div>
@@ -202,6 +207,7 @@ function catalogHTML(){
         <span class="tag">${c.indexes.length} idx</span>
         ${c.exam?`<span class="tag warn">Exam ${esc(c.exam.split(' ')[0])}</span>`:`<span class="tag">No exam</span>`}
         ${later.includes(code)?`<span class="tag accent">${ic('archive')}Next round</span>`:''}
+        ${isStar(code)?`<span class="tag pri">${ic('star')}Priority</span>`:''}
       </div>
     </div>`;
   }).join('');
@@ -408,11 +414,13 @@ function timeOptions(current){
   return h;
 }
 export function buildOptControls(){
+  const stars=state.starred.filter(c=>state.plan.some(p=>p.code===c)||state.pool.includes(c));
+  $('priNote').innerHTML=stars.length?`<div class="pri-note">${ic('star')}<span>Planned first: <b>${stars.map(esc).join(', ')}</b>. ${stars.length>1?'Their timetables are':'Its timetable is'} ranked by these priorities before everything else.</span></div>`:'';
   const cl=$('critList');
   cl.innerHTML=state.criteria.map((c,i)=>`
     <div class="crit ${c.enabled?'on':''}">
       <button class="crit-ck" data-ckey="${c.key}" role="checkbox" aria-checked="${c.enabled}" aria-label="${CRIT_DEFS[c.key].label}">${c.enabled?ic('check'):''}</button>
-      <span class="crit-lbl">${CRIT_DEFS[c.key].label}</span>
+      <span class="crit-lbl">${CRIT_DEFS[c.key].label}${CRIT_DEFS[c.key].hint?`<small>${CRIT_DEFS[c.key].hint}</small>`:''}</span>
       <span class="crit-pri">${c.enabled?('P'+(activeRank(c.key))):''}</span>
       <button class="crit-mv" data-up="${i}" ${i===0?'disabled':''} aria-label="Move up">${ic('chevron-up')}</button>
       <button class="crit-mv" data-dn="${i}" ${i===state.criteria.length-1?'disabled':''} aria-label="Move down">${ic('chevron-down')}</button>

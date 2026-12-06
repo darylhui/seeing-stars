@@ -6,6 +6,9 @@ export const GRID_START = 480, GRID_END = 1230, PX_PER_MIN = 56/60; // 8:00–20
 
 // Optimization criteria, in priority order (first = highest). enabled toggles inclusion.
 export const CRIT_DEFS = {
+  stackLab: {label:'Stack labs on the same day', short:'labs stacked on fewer days', hint:'Labs on as few days as possible, back to back'},
+  stackTut: {label:'Stack tutorials on the same day', short:'tutorials stacked on fewer days', hint:'Tutorials on as few days as possible, back to back'},
+  stackLec: {label:'Stack lectures on the same day', short:'lectures stacked on fewer days', hint:'Lectures on as few days as possible, back to back'},
   days:    {label:'Fewest days on campus', short:'fewer days on campus'},
   gaps:    {label:'Minimal gaps between classes', short:'shorter gaps between classes'},
   spread:  {label:'Spread out (lighter days, balanced load)', short:'a lighter heaviest day'},
@@ -27,6 +30,7 @@ export const state = {
   later: [],                // codes saved for the next round
   auLimit: null,            // max AU, or null for no limit
   pickK: 1,                 // how many candidates to take
+  starred: [],              // priority modules: planned first, preferred by the recommender
   baseline: {},              // {code: school-assigned index string}
   sideTab: 'plan',
   catSearch: '',
@@ -35,6 +39,9 @@ export const state = {
   ignoreLec: true,           // treat lectures as optional: skip them in day-count & hours
   sidebarMin: false,         // panel minimised (desktop)
   criteria: [
+    {key:'stackLab', enabled:true},
+    {key:'stackTut', enabled:true},
+    {key:'stackLec', enabled:true},
     {key:'days',    enabled:true},
     {key:'gaps',    enabled:false},
     {key:'spread',  enabled:false},
@@ -74,7 +81,7 @@ export function save(){
     const imported = [...state.catalog.values()].filter(c=>c._imported);
     const cats={}; for(const c of state.catalog.values()) if(!c._imported && c.category) cats[c.code]=c.category;
     localStorage.setItem(STORE, JSON.stringify({
-      plan: state.plan, pool: state.pool, later: state.later, auLimit: state.auLimit, pickK: state.pickK,
+      plan: state.plan, pool: state.pool, later: state.later, auLimit: state.auLimit, pickK: state.pickK, starred: state.starred,
       imported, cats,
       ignoreLec: state.ignoreLec, criteria: state.criteria, cons: state.cons,
       sidebarMin: state.sidebarMin, welcomeSeen: state.welcomeSeen,
@@ -97,7 +104,15 @@ export function load(){
     if(typeof d.auLimit==='number' && d.auLimit>0) state.auLimit = d.auLimit;
     if(typeof d.pickK==='number' && d.pickK>0) state.pickK = d.pickK;
     if(typeof d.ignoreLec==='boolean') state.ignoreLec = d.ignoreLec;
-    if(Array.isArray(d.criteria) && d.criteria.every(c=>CRIT_DEFS[c.key])) state.criteria = d.criteria;
+    if(Array.isArray(d.criteria) && d.criteria.every(c=>CRIT_DEFS[c.key])){
+      // Saves from before a criterion existed: add the missing ones in their default
+      // spot (the stacking criteria lead, labs > tutorials > lectures).
+      const have=new Set(d.criteria.map(c=>c.key));
+      const missing=state.criteria.filter(c=>!have.has(c.key));
+      const lead=missing.filter(c=>c.key.startsWith('stack')), rest=missing.filter(c=>!c.key.startsWith('stack'));
+      state.criteria = [...lead, ...d.criteria, ...rest];
+    }
+    if(Array.isArray(d.starred)) state.starred = d.starred.filter(c=>state.catalog.has(c));
     if(d.cons) state.cons = {minStart:d.cons.minStart||0, maxEnd:d.cons.maxEnd||1440, freeDays:d.cons.freeDays||[]};
     if(typeof d.sidebarMin==='boolean') state.sidebarMin = d.sidebarMin;
     state.welcomeSeen = !!d.welcomeSeen;

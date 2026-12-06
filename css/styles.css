@@ -356,7 +356,16 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .crit-ck{width:20px;height:20px;flex:none;border:1.5px solid var(--line-2);border-radius:5px;display:grid;place-items:center;color:var(--on-accent)}
 .crit-ck .ic{width:13px;height:13px;stroke-width:2.6}
 .crit.on .crit-ck{background:var(--accent);border-color:var(--accent)}
-.crit-lbl{flex:1;font-size:13px}
+.crit-lbl{flex:1;font-size:13px;display:flex;flex-direction:column;line-height:1.3}
+.crit-lbl small{font-size:11.5px;color:var(--mut)}
+.pri-note{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:var(--r-sm);
+  background:var(--warn-t);font-size:12.5px}
+.pri-note>.ic{color:var(--warn);fill:currentColor;width:14px;height:14px;margin-top:2px}
+.star-btn.on{color:var(--warn)}
+.star-btn.on .ic{fill:currentColor}
+.star-btn.on:hover{background:var(--warn-t);color:var(--warn)}
+.tag.pri{color:var(--warn);background:var(--warn-t)}
+.tag.pri .ic{fill:currentColor}
 .crit-pri{font-family:var(--mono);font-size:11px;font-weight:650;color:var(--accent);min-width:22px;text-align:center}
 .crit-mv{width:28px;height:28px;flex:none;border-radius:5px;color:var(--mut);display:grid;place-items:center}
 .crit-mv .ic{width:15px;height:15px}
@@ -532,3 +541,4 @@ code{font-family:var(--mono);font-size:11.5px;background:var(--panel2);padding:1
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}
 }
+.mod-chip .chip-star{width:12px;height:12px;color:var(--warn);fill:currentColor}
