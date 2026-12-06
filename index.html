@@ -2,84 +2,131 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#161C24">
 <title>Seeing Stars</title>
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4M12 17.5h.01"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h8M12 13v4"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M4 7h16M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></symbol>
+</svg>
+
 <div class="app" id="app">
   <header>
-    <button class="icon-btn mtoggle" id="mtoggle" aria-label="Courses">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    <button class="icon-btn mtoggle" id="mtoggle" aria-label="Open plan and catalog" aria-controls="sidebar">
+      <svg class="ic"><use href="#i-menu"/></svg>
     </button>
     <div class="brand">
-      <div>
-        <h1>Seeing Stars</h1>
-      </div>
+      <h1>Seeing Stars</h1>
     </div>
     <div class="hspacer"></div>
-    <div class="stat"><b id="auTotal">0</b><span>Units</span></div>
-    <div class="pill ok" id="clashPill"><span class="dot"></span><span id="clashTxt">No clashes</span></div>
-    <button class="icon-btn" id="helpBtn" title="How to use this app" aria-label="Help">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
-    </button>
-    <div class="theme-wrap" id="themeWrap">
-      <button class="icon-btn" id="themeBtn" title="Change theme" aria-label="Change theme">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M18.36 5.64l-1.41 1.41"/></svg>
+
+    <div class="pop-wrap" id="unitsWrap">
+      <button class="units nolimit" id="unitsBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="unitsPop" title="Units in your plan. Click to set a limit.">
+        <span class="units-top"><b id="auTotal">0</b><span id="auLimitTxt">AU</span></span>
+        <span class="units-bar"><i id="auBar"></i></span>
       </button>
-      <div class="theme-menu" id="themeMenu">
-        <div class="theme-ttl">Theme</div>
+      <div class="pop limit-pop" id="unitsPop" role="dialog" aria-label="Unit limit">
+        <div class="pop-ttl">Unit limit</div>
+        <div class="limit-row">
+          <div class="stepper">
+            <button id="limDec" aria-label="Lower limit"><svg class="ic"><use href="#i-minus"/></svg></button>
+            <input id="limInput" type="number" min="1" max="40" inputmode="numeric" aria-label="Maximum AU" placeholder="–">
+            <button id="limInc" aria-label="Raise limit"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+          <span class="mini">AU at most</span>
+        </div>
+        <div class="chips" id="limPresets"></div>
+        <p class="pop-hint">Adding a module past the limit asks you first. The recommender also uses it to work out how many candidates you can fit.</p>
+      </div>
+    </div>
+
+    <div class="pill ok" id="clashPill" role="status">
+      <svg class="ic"><use id="clashIcon" href="#i-check-circle"/></svg><span id="clashTxt">No clashes</span>
+    </div>
+    <span class="hdiv"></span>
+    <button class="btn" id="importBtn" title="Import modules">
+      <svg class="ic"><use href="#i-import"/></svg><span class="lbltext">Import</span>
+    </button>
+    <button class="btn primary" id="optBtn" title="Find clash-free index combinations">
+      <svg class="ic"><use href="#i-sliders"/></svg><span class="lbltext">Optimize</span>
+    </button>
+    <button class="icon-btn" id="helpBtn" title="How to use this planner" aria-label="Help">
+      <svg class="ic"><use href="#i-help"/></svg>
+    </button>
+    <div class="pop-wrap" id="themeWrap">
+      <button class="icon-btn" id="themeBtn" title="Change theme" aria-label="Change theme" aria-haspopup="true">
+        <svg class="ic"><use href="#i-contrast"/></svg>
+      </button>
+      <div class="pop" id="themeMenu">
+        <div class="pop-ttl">Theme</div>
         <div id="themeList"></div>
         <div class="theme-actions">
-          <button class="btn" id="newThemeBtn">New custom theme</button>
-          <button class="theme-reset" id="resetThemesBtn">Restore default themes</button>
+          <button class="btn sm" id="newThemeBtn"><svg class="ic"><use href="#i-plus"/></svg>Custom theme</button>
+          <button class="btn sm ghost" id="resetThemesBtn" title="Bring back built-in themes you deleted">Restore defaults</button>
         </div>
       </div>
     </div>
-    <button class="btn" id="importBtn" title="Import courses">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
-      <span class="lbltext">Import</span>
-    </button>
-    <button class="btn primary" id="optBtn" title="Find clash-free options">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m10-10h-4M6 12H2m15.07-7.07l-2.83 2.83M9.76 14.24l-2.83 2.83m0-12.14l2.83 2.83m4.48 4.48l2.83 2.83"/></svg>
-      <span class="lbltext">Optimize</span>
-    </button>
   </header>
 
   <main>
     <div class="sidebar-scrim" id="sideScrim"></div>
-    <aside class="sidebar" id="sidebar">
-      <div class="side-tabs">
-        <button id="tabPlan" class="active">My Plan <span class="count" id="planCount">0</span></button>
-        <button id="tabCatalog">Catalog <span class="count" id="catCount">0</span></button>
-        <button id="tabSwap">Swap</button>
-        <button class="side-min" id="sideMin" title="Minimise panel" aria-label="Minimise">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>
+    <aside class="sidebar" id="sidebar" aria-label="Plan and catalog">
+      <div class="side-tabs" role="tablist">
+        <button class="tab active" id="tabPlan" role="tab" aria-selected="true">Plan <span class="count" id="planCount">0</span></button>
+        <button class="tab" id="tabCatalog" role="tab" aria-selected="false">Catalog <span class="count" id="catCount">0</span></button>
+        <button class="tab" id="tabSwap" role="tab" aria-selected="false">Swap</button>
+        <button class="icon-btn sm side-min" id="sideMin" title="Collapse panel" aria-label="Collapse panel">
+          <svg class="ic"><use href="#i-chevron-left"/></svg>
         </button>
       </div>
-      <div class="side-body" id="sideBody"></div>
+      <div class="side-body" id="sideBody" role="tabpanel"></div>
     </aside>
 
-    <section class="grid-wrap">
+    <section class="grid-wrap" aria-label="Weekly timetable">
       <div class="grid-toolbar">
-        <button class="btn" id="sideReopen" title="Show plan & catalog" aria-label="Show panel" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
-          <span class="lbltext">Show panel</span>
+        <button class="btn sm" id="sideReopen" title="Show plan and catalog" hidden>
+          <svg class="ic"><use href="#i-chevron-right"/></svg><span class="lbltext">Show panel</span>
         </button>
-        <div class="hspacer" style="flex:1"></div>
-        <button class="lectoggle on" id="lecToggle" title="When on, lecture-only days count as free and lectures are excluded from the hour totals">
-          <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Ignore lectures
+        <button class="switch on" id="lecToggle" role="switch" aria-checked="true" title="When on, lecture-only days count as free and lectures are left out of hour totals, constraints and the calendar export">
+          <span class="track"></span>Ignore lectures
         </button>
-        <span class="wkhrs" id="wkHrs" title="Total non-lecture contact hours per week">0h/wk</span>
-        <button class="btn" id="exportBtn" title="Export selected indexes + best alternatives as CSV">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
-          <span class="lbltext">Export CSV</span>
+        <span class="wkhrs" id="wkHrs" title="Counted contact hours per week">0h / week</span>
+        <div class="hspacer"></div>
+        <button class="btn sm" id="exportBtn" title="Export chosen indexes and the best backups as CSV">
+          <svg class="ic"><use href="#i-sheet"/></svg><span class="lbltext">Export CSV</span>
         </button>
-        <button class="btn" id="icsBtn" title="Export as .ics for Google / Apple Calendar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span class="lbltext">Export ICS</span>
+        <button class="btn sm" id="icsBtn" title="Export to Google, Apple or Outlook calendar">
+          <svg class="ic"><use href="#i-calendar"/></svg><span class="lbltext">Calendar</span>
         </button>
       </div>
       <div class="clash-banner" id="clashBanner"></div>
@@ -93,121 +140,104 @@
   </main>
 </div>
 
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
 <!-- Import modal -->
 <div class="scrim" id="importScrim">
-  <div class="modal">
-    <div class="modal-head"><h2>Import courses</h2><button class="x" id="importClose">×</button></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <div class="modal-head"><h2 id="importTitle">Import modules</h2>
+      <button class="icon-btn" id="importClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="modal-body">
-      <p>Upload the “Content of Course” PDF(s) from NTU STARS Planner, or paste the page text. Each import adds to your catalog.</p>
-      <div class="file-row">
-        <label class="btn primary" for="pdfFile">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
-          Choose PDF or HTML files</label>
-        <input id="pdfFile" type="file" accept="application/pdf,text/html,.html,.htm" multiple style="display:none">
-        <span class="mini" id="pdfStatus"></span>
-      </div>
-      <div class="file-row">
-        <label class="mini" style="color:var(--mut)">Tag these as</label>
-        <div class="seg" id="impCatSeg" style="border-radius:9px">
+      <div class="file-row" style="margin-top:0">
+        <span class="mini">Tag these as</span>
+        <div class="seg" id="impCatSeg">
           <button data-cat="Core" class="active">Core</button>
           <button data-cat="MPE">MPE</button>
           <button data-cat="Other">Other</button>
         </div>
       </div>
-      <div class="hint" style="margin-top:0">Select every course file from your <b>core/</b> folder with “Core” chosen, then repeat for <b>mpe/</b>. You can pick many files at once.</div>
-      <p style="margin:16px 0 6px">…or paste page text:</p>
-      <textarea id="pasteArea" placeholder="Paste the Content of Course text here, e.g.
-[+] SC2103 ...  3 AU ...
+      <label class="dropzone" for="pdfFile">
+        <svg class="ic"><use href="#i-import"/></svg>
+        <b>Choose HTML or PDF files</b>
+        <span>Content of Course pages from STARS Planner. You can pick many at once.</span>
+      </label>
+      <input id="pdfFile" type="file" accept="application/pdf,text/html,.html,.htm" multiple hidden>
+      <div class="mini" id="pdfStatus" style="margin-top:8px" role="status"></div>
+      <div class="hint">Import your core files with <b>Core</b> selected, then switch to <b>MPE</b> for electives. Importing a module again updates it.</div>
+      <div class="divider">or paste page text</div>
+      <textarea id="pasteArea" aria-label="Pasted course text" placeholder="[+] SC2103 ...  3 AU ...
 Index Type Group Day Time Venue Remark
 10500 Lec/Studio LE1 Mon 0830to1020 LT1 ..."></textarea>
       <div class="file-row">
-        <button class="btn primary" id="parsePaste">Add pasted course</button>
-        <span class="mini" id="pasteStatus"></span>
+        <button class="btn primary" id="parsePaste">Add pasted module</button>
+        <span class="mini" id="pasteStatus" role="status"></span>
       </div>
-      <div class="hint">HTML and pasted text parse offline. PDF reading loads a small library from the web once.</div>
+      <div class="hint">HTML and pasted text are read offline. PDF reading downloads a small library once.</div>
     </div>
   </div>
 </div>
 
 <!-- Optimize modal -->
 <div class="scrim" id="optScrim">
-  <div class="modal">
-    <div class="modal-head"><h2 id="optTitle">Optimize schedule</h2><button class="x" id="optClose">×</button></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="optTitle">
+    <div class="modal-head"><h2 id="optTitle">Optimize indexes</h2>
+      <button class="icon-btn" id="optClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="modal-body">
       <div class="opt-section">
-        <div class="opt-h">Priorities <span class="mini">— tick what matters, drag-order by importance (top = highest)</span></div>
+        <div class="opt-h">Priorities</div>
+        <p class="opt-sub">Tick what matters and order by importance. Higher rows win ties.</p>
         <div id="critList" class="crit-list"></div>
       </div>
       <div class="opt-section">
-        <div class="opt-h">Constraints <span class="mini">— optional hard limits</span></div>
+        <div class="opt-h">Constraints</div>
+        <p class="opt-sub">Optional hard limits. Lectures are exempt while Ignore lectures is on.</p>
         <div class="cons-grid">
           <label class="cons-item">No class before
             <select id="consMin"></select></label>
           <label class="cons-item">No class after
             <select id="consMax"></select></label>
         </div>
-        <div class="cons-days">Keep free:
-          <span id="freeDays"></span>
-        </div>
-        <div class="mini" id="consNote" style="margin-top:6px">Constraints apply to counted sessions (lectures are exempt while “Ignore lectures” is on).</div>
+        <div class="cons-days"><span style="margin-right:4px">Keep free</span><span id="freeDays" style="display:contents"></span></div>
+        <div class="mini" id="consNote" hidden></div>
       </div>
       <button class="btn primary wide" id="runOpt">Find best options</button>
-      <div id="optBody" style="margin-top:14px"></div>
+      <div id="optBody" style="margin-top:16px"></div>
     </div>
   </div>
 </div>
 
-<!-- Welcome modal -->
-<div class="scrim" id="welcomeScrim">
-  <div class="modal">
-    <div class="modal-head"><h2>Welcome to Seeing Stars</h2><button class="x" id="welcomeClose">×</button></div>
+<!-- Recommender modal -->
+<div class="scrim" id="recScrim">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+    <div class="modal-head"><h2 id="recTitle">Which candidates to take</h2>
+      <button class="icon-btn" id="recClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="modal-body">
-      <p>Seeing Stars is a clash-free timetable planner for NTU. Nothing is preloaded — you bring your own modules, and everything stays saved on this device only.</p>
-      <ol class="how">
-        <li><b>Get your module files.</b> On NTU’s official <b>STARS Planner</b>, open each module’s <i>Content of Course</i> page and save it (the <code>.html</code> file). One file per module.</li>
-        <li><b>Import them.</b> Tap <b>Import</b>, choose <b>Core</b> / <b>MPE</b> / <b>Other</b>, then select the files. Re-import anytime a module changes.</li>
-        <li><b>Build your plan.</b> In <b>Catalog</b>, tap <b>+</b> to add a module. Open it to pick an index — green dots fit your plan, red ones clash.</li>
-        <li><b>Optimize.</b> Tap <b>Optimize</b>, set your priorities (fewest days, early start, minimal gaps, etc.) and any constraints, then apply a suggested combination.</li>
-        <li><b>Export.</b> <b>Export CSV</b> saves your chosen index plus the next-best alternatives for every module.</li>
-      </ol>
-      <p class="mini">Tip: lectures can be treated as optional via the <b>Ignore lectures</b> toggle, so lecture-only days count as free. Reopen this guide anytime with the <b>?</b> button.</p>
-      <button class="btn primary wide" id="welcomeGo">Get started</button>
-    </div>
-  </div>
-</div>
-
-<!-- ICS Export modal -->
-<div class="scrim" id="icsScrim">
-  <div class="modal">
-    <div class="modal-head"><h2>Export to Calendar (.ics)</h2><button class="x" id="icsClose">×</button></div>
-    <div class="modal-body">
-      <p>Creates an <b>.ics</b> file you can import into Google Calendar, Apple Calendar, or Outlook. Each session becomes an individual event for the exact weeks it runs.</p>
-      <div class="cons-grid" style="margin-bottom:10px">
-        <label class="cons-item">Semester start date — Monday of Week 1
-          <input type="date" id="icsSemStart" value="2026-08-10">
-        </label>
+      <div class="rec-ctrl">
+        <span>Take</span>
+        <div class="stepper sm">
+          <button id="recDec" aria-label="Take fewer"><svg class="ic"><use href="#i-minus"/></svg></button>
+          <output id="recK">1</output>
+          <button id="recInc" aria-label="Take more"><svg class="ic"><use href="#i-plus"/></svg></button>
+        </div>
+        <span>of <b id="recM" class="num">0</b> candidates</span>
+        <span class="sp"></span>
+        <button class="btn sm ghost" id="recPrios"><svg class="ic"><use href="#i-sliders"/></svg>Priorities</button>
       </div>
-      <div class="hint" style="margin-bottom:14px">
-        Events are exported with a <code>COLOR</code> property (RFC 7986) matching each module's colour.
-        Google Calendar maps imported colours to its nearest preset — for exact colours you may need to
-        set them manually, or import each module into a separate calendar.
-      </div>
-      <div class="file-row">
-        <button class="btn primary" id="icsExport">Download .ics</button>
-        <span class="mini" id="icsStatus"></span>
-      </div>
+      <p id="recSummary"></p>
+      <div id="recBody"></div>
     </div>
   </div>
 </div>
 
 <!-- Custom theme modal -->
 <div class="scrim" id="themeEditScrim">
-  <div class="modal">
-    <div class="modal-head"><h2>New custom theme</h2><button class="x" id="themeEditClose">×</button></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="themeEditTitle">
+    <div class="modal-head"><h2 id="themeEditTitle">New custom theme</h2>
+      <button class="icon-btn" id="themeEditClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="modal-body">
       <div class="cons-grid">
         <label class="cons-item" style="min-width:100%">Theme name
-          <input type="text" id="themeName" placeholder="My theme">
+          <input class="input" type="text" id="themeName" placeholder="My theme" style="font-family:var(--sans)">
         </label>
         <label class="cons-item" style="min-width:100%">Start from
           <select id="themeBase"></select>
@@ -215,6 +245,46 @@ Index Type Group Day Time Venue Remark
       </div>
       <div class="color-grid" id="colorGrid"></div>
       <button class="btn primary wide" id="themeSaveBtn">Save theme</button>
+    </div>
+  </div>
+</div>
+
+<!-- Welcome modal -->
+<div class="scrim" id="welcomeScrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="modal-head"><h2 id="welcomeTitle">Welcome to Seeing Stars</h2>
+      <button class="icon-btn" id="welcomeClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="modal-body">
+      <p>Seeing Stars is a clash-free index planner for NTU. Nothing is preloaded: you bring your own modules, and everything is saved on this device only.</p>
+      <ol class="how">
+        <li><b>Get your module files.</b> In STARS Planner, open each module's <i>Content of Course</i> page and save it as <code>.html</code>. One file per module.</li>
+        <li><b>Import them.</b> Choose Core, MPE or Other, then select the files. Re-import whenever a module changes, and delete ones you no longer need from Catalog.</li>
+        <li><b>Build your plan.</b> In Catalog, <b>Take</b> a module you're sure of, or mark it a <b>Candidate</b> if you're still deciding. Open a module in Plan to pick its index: green fits, red clashes.</li>
+        <li><b>Let it choose.</b> Set a unit limit from the AU counter at the top. With candidates added, press <b>Recommend</b> in Plan to see which to take now and which to save for next round.</li>
+        <li><b>Optimize and export.</b> Optimize ranks clash-free index combinations by your priorities. Export a CSV with backups for every module, or a calendar file.</li>
+      </ol>
+      <button class="btn primary wide" id="welcomeGo">Get started</button>
+    </div>
+  </div>
+</div>
+
+<!-- ICS Export modal -->
+<div class="scrim" id="icsScrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="icsTitle">
+    <div class="modal-head"><h2 id="icsTitle">Export to calendar</h2>
+      <button class="icon-btn" id="icsClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="modal-body">
+      <p>Creates an <b>.ics</b> file for Google Calendar, Apple Calendar or Outlook. Each session becomes an event in the exact weeks it runs.</p>
+      <div class="cons-grid">
+        <label class="cons-item">Semester start (Monday of Week 1)
+          <input class="input" type="date" id="icsSemStart" value="2026-08-10">
+        </label>
+      </div>
+      <div class="hint" style="margin-bottom:16px">Events carry each module's colour. Google Calendar snaps imported colours to its nearest preset, so you may want to adjust them there.</div>
+      <div class="file-row">
+        <button class="btn primary" id="icsExport"><svg class="ic"><use href="#i-calendar"/></svg>Download .ics</button>
+        <span class="mini" id="icsStatus" role="status"></span>
+      </div>
     </div>
   </div>
 </div>

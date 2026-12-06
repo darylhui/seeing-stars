@@ -1,5 +1,5 @@
 /* ============================ Clash logic, optimizer & swap planner ============================ */
-import { state, CRIT_DEFS } from './state.js';
+import { state, CRIT_DEFS, auOf, planAU } from './state.js';
 
 // A session "counts" toward your on-campus burden unless it's a lecture and we're ignoring lectures
 export const isLec = s => s.type==='Lec/Studio';
@@ -58,19 +58,20 @@ function candidatesFor(p){
   if(p.locked && p.chosen){ const ix=getIndex(p.code,p.chosen); return ix?[ix]:c.indexes; }
   return c.indexes;
 }
-export function solve(maxSolutions){
-  const active=state.plan.filter(p=>p.code); if(!active.length) return [];
+// Backtracking search over index choices for a list of plan-like entries.
+export function solveFor(entries, maxSolutions, nodeCap=600000){
+  const active=entries.filter(p=>p.code && state.catalog.has(p.code)); if(!active.length) return {sols:[],blocked:[]};
   const cols=active.map(p=>({code:p.code, cands:candidatesFor(p).filter(ix=>!indexViolatesCons(ix))}));
   if(cols.some(c=>c.cands.length===0)) return {sols:[], blocked:cols.filter(c=>c.cands.length===0).map(c=>c.code)};
   cols.sort((a,b)=>a.cands.length-b.cands.length); // tightest first
-  const sols=[]; let nodes=0; const NODE_CAP=600000;
+  const sols=[]; let nodes=0;
   const acc=[]; const pick=[];
   function bt(i){
-    if(sols.length>=maxSolutions || nodes>NODE_CAP) return;
+    if(sols.length>=maxSolutions || nodes>nodeCap) return;
     if(i===cols.length){ const m={}; pick.forEach((ix,k)=>m[cols[k].code]=ix.index); sols.push(m); return; }
     for(const ix of cols[i].cands){
       nodes++;
-      if(nodes>NODE_CAP) return;
+      if(nodes>nodeCap) return;
       let ok=true;
       for(const s of ix.sessions){ for(const a of acc){ if(sessClash(s,a)){ok=false;break;} } if(!ok)break; }
       if(!ok) continue;
@@ -78,12 +79,13 @@ export function solve(maxSolutions){
       added.forEach(s=>acc.push(s)); pick.push(ix);
       bt(i+1);
       added.forEach(()=>acc.pop()); pick.pop();
-      if(sols.length>=maxSolutions||nodes>NODE_CAP) return;
+      if(sols.length>=maxSolutions||nodes>nodeCap) return;
     }
   }
   bt(0);
   return {sols, blocked:[]};
 }
+export function solve(maxSolutions){ return solveFor(state.plan, maxSolutions); }
 export function solStats(m){
   const ss=[]; for(const code in m){ const ix=getIndex(code,m[code]); if(ix) ss.push(...ix.sessions); }
   const byDay={};
@@ -106,7 +108,7 @@ export function solStats(m){
 // Active criteria in priority order
 export function activeCriteria(){ return state.criteria.filter(c=>c.enabled); }
 // Lower-is-better metric per criterion, bucketed (30-min) so lower-priority criteria can break near-ties.
-function critMetric(st, key){
+export function critMetric(st, key){
   const b=v=>Math.round(v/30);
   switch(key){
     case 'days':    return st.days;
@@ -118,16 +120,93 @@ function critMetric(st, key){
     default: return 0;
   }
 }
-// Compare two solutions lexicographically by active criteria; fall back to total gap.
-export function cmpSol(a,b){
-  const sa=solStats(a), sb=solStats(b);
+// Compare two solutions' stats lexicographically by active criteria; fall back to total gap.
+export function cmpStats(sa,sb){
   for(const c of activeCriteria()){
     const va=critMetric(sa,c.key), vb=critMetric(sb,c.key);
     if(va!==vb) return va-vb;
   }
   return (sa.gap-sb.gap) || (sa.days-sb.days);
 }
+export function cmpSol(a,b){ return cmpStats(solStats(a),solStats(b)); }
+export function activeRank(key){ return activeCriteria().findIndex(c=>c.key===key)+1; }
 export function fmtMin(m){ const h=Math.floor(m/60),mm=m%60; return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0'); }
+export function fmtH(mins){ const h=Math.round(mins/6)/10; return (Number.isInteger(h)?h:h.toFixed(1))+'h'; }
+
+/* ============================ Candidate recommender ============================ */
+// Choose K of the candidate pool. Every K-subset is solved together with the
+// modules already in the plan; subsets are ranked by feasibility, exam clashes,
+// the unit limit, your Optimize priorities, then how many fallback index
+// combinations exist (more = safer when STARS vacancies run out).
+export const REC_SOL_CAP = 300, REC_NODE_CAP = 50000, REC_COMBO_CAP = 600;
+
+export function kSubsets(arr,k,cap){
+  const out=[]; const cur=[];
+  (function rec(start){
+    if(out.length>=cap) return;
+    if(cur.length===k){ out.push(cur.slice()); return; }
+    for(let i=start;i<=arr.length-(k-cur.length);i++){ cur.push(arr[i]); rec(i+1); cur.pop(); if(out.length>=cap) return; }
+  })(0);
+  return out;
+}
+export function nCr(n,k){ if(k<0||k>n) return 0; let r=1; for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return Math.round(r); }
+const examKey = code => { const e=state.catalog.get(code)?.exam; return e ? e.replace(/\s+/g,' ').trim() : null; };
+const examDay = code => { const k=examKey(code); return k ? k.split(' ')[0] : null; };
+function examIssues(codes){
+  const clashes=[], sameDay=[];
+  for(let i=0;i<codes.length;i++) for(let j=i+1;j<codes.length;j++){
+    const a=examKey(codes[i]), b=examKey(codes[j]); if(!a||!b) continue;
+    if(a===b) clashes.push([codes[i],codes[j]]);
+    else if(examDay(codes[i])===examDay(codes[j])) sameDay.push([codes[i],codes[j]]);
+  }
+  return {clashes, sameDay};
+}
+// How many candidates fit under the unit limit (cheapest first), or null with no limit.
+export function maxFitByLimit(){
+  if(!state.auLimit) return null;
+  let room=state.auLimit-planAU(), n=0;
+  for(const a of state.pool.map(auOf).sort((x,y)=>x-y)){ if(a>room) break; room-=a; n++; }
+  return n;
+}
+export function fitsAlone(code){
+  return solveFor([...state.plan,{code,chosen:null,locked:false}],1,REC_NODE_CAP).sols.length>0;
+}
+export function evalCombo(subset){
+  const entries=[...state.plan, ...subset.map(code=>({code, chosen:null, locked:false}))];
+  const res=solveFor(entries, REC_SOL_CAP, REC_NODE_CAP);
+  const au=planAU()+subset.reduce((s,c)=>s+auOf(c),0);
+  let best=null, st=null;
+  for(const m of res.sols){ const s=solStats(m); if(!best || cmpStats(s,st)<0){ best=m; st=s; } }
+  return {subset, au, over: state.auLimit?Math.max(0,au-state.auLimit):0, feasible:!!best, best, st,
+    flex:res.sols.length, capped:res.sols.length>=REC_SOL_CAP, ex:examIssues(entries.map(e=>e.code)), blocked:res.blocked};
+}
+export function cmpCombo(a,b){
+  if(a.feasible!==b.feasible) return a.feasible?-1:1;
+  const ea=a.ex.clashes.length>0, eb=b.ex.clashes.length>0;
+  if(ea!==eb) return ea?1:-1;
+  if(a.over!==b.over) return a.over-b.over;
+  if(a.feasible){ const c=cmpStats(a.st,b.st); if(c) return c; }
+  if(a.flex!==b.flex) return b.flex-a.flex;
+  return a.ex.sameDay.length-b.ex.sameDay.length;
+}
+// One sentence (HTML) on why `a` beats `b`.
+export function whyBetter(a,b){
+  if(!b) return '';
+  if(!b.feasible) return 'It is the only set that fits without clashes.';
+  if(b.ex.clashes.length && !a.ex.clashes.length) return 'The next option has an exam clash.';
+  if(b.over>a.over) return `The next option goes over your ${state.auLimit} AU limit.`;
+  for(const c of activeCriteria()){
+    if(critMetric(a.st,c.key)!==critMetric(b.st,c.key)){
+      const r=activeRank(c.key);
+      return `Beats the next option on <b>${CRIT_DEFS[c.key].short}</b>, your ${r===1?'top':'#'+r} priority.`;
+    }
+  }
+  const pre=activeCriteria().length?'Ties on your priorities, but has ':'Has ';
+  if(a.st.gap!==b.st.gap) return pre+`<b>shorter gaps</b> between classes (${fmtH(a.st.gap)} vs ${fmtH(b.st.gap)} a week).`;
+  if(a.st.days!==b.st.days) return pre+`<b>fewer days on campus</b> (${a.st.days} vs ${b.st.days}).`;
+  if(a.flex!==b.flex) return pre+`<b>more fallback index combinations</b> (${a.flex} vs ${b.flex}) if STARS slots fill up.`;
+  return 'Effectively tied with the next option on everything measured. Go with the module you prefer.';
+}
 
 /* ============================ Swap Planner ============================ */
 export function computeSwapOrder(){
