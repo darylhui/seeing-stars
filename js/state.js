@@ -6,12 +6,12 @@ export const GRID_START = 480, GRID_END = 1230, PX_PER_MIN = 56/60; // 8:00–20
 
 // Optimization criteria, in priority order (first = highest). enabled toggles inclusion.
 export const CRIT_DEFS = {
-  days:    {label:'Fewest days on campus'},
-  gaps:    {label:'Minimal gaps between classes'},
-  spread:  {label:'Spread out (lighter days, balanced load)'},
-  estart:  {label:'Start earlier in the day'},
-  lstart:  {label:'Free mornings (start later)'},
-  efinish: {label:'Finish earlier in the day'},
+  days:    {label:'Fewest days on campus', short:'fewer days on campus'},
+  gaps:    {label:'Minimal gaps between classes', short:'shorter gaps between classes'},
+  spread:  {label:'Spread out (lighter days, balanced load)', short:'a lighter heaviest day'},
+  estart:  {label:'Start earlier in the day', short:'an earlier start'},
+  lstart:  {label:'Free mornings (start later)', short:'a later start'},
+  efinish: {label:'Finish earlier in the day', short:'an earlier finish'},
 };
 
 const STORE = 'seeing_stars_v1';
@@ -23,6 +23,10 @@ export const state = {
   catalog: new Map(),      // code -> course
   colorOf: {},              // code -> hex color
   plan: [],                 // [{code, chosen, locked, open}]
+  pool: [],                 // candidate codes: "I'll take some of these"
+  later: [],                // codes saved for the next round
+  auLimit: null,            // max AU, or null for no limit
+  pickK: 1,                 // how many candidates to take
   baseline: {},              // {code: school-assigned index string}
   sideTab: 'plan',
   catSearch: '',
@@ -70,7 +74,8 @@ export function save(){
     const imported = [...state.catalog.values()].filter(c=>c._imported);
     const cats={}; for(const c of state.catalog.values()) if(!c._imported && c.category) cats[c.code]=c.category;
     localStorage.setItem(STORE, JSON.stringify({
-      plan: state.plan, imported, cats,
+      plan: state.plan, pool: state.pool, later: state.later, auLimit: state.auLimit, pickK: state.pickK,
+      imported, cats,
       ignoreLec: state.ignoreLec, criteria: state.criteria, cons: state.cons,
       sidebarMin: state.sidebarMin, welcomeSeen: state.welcomeSeen,
       theme: state.currentTheme, customThemes: state.customThemes, removedThemes: state.removedThemes,
@@ -87,6 +92,10 @@ export function load(){
     (d.imported||[]).forEach(c=>{ c._imported=true; state.catalog.set(c.code,c); assignColor(c.code); });
     Object.entries(d.cats||{}).forEach(([code,cat])=>{ if(state.catalog.has(code)) state.catalog.get(code).category=cat; });
     state.plan = (d.plan||[]).filter(p=>state.catalog.has(p.code));
+    state.pool = (d.pool||[]).filter(c=>state.catalog.has(c) && !state.plan.some(p=>p.code===c));
+    state.later = (d.later||[]).filter(c=>state.catalog.has(c));
+    if(typeof d.auLimit==='number' && d.auLimit>0) state.auLimit = d.auLimit;
+    if(typeof d.pickK==='number' && d.pickK>0) state.pickK = d.pickK;
     if(typeof d.ignoreLec==='boolean') state.ignoreLec = d.ignoreLec;
     if(Array.isArray(d.criteria) && d.criteria.every(c=>CRIT_DEFS[c.key])) state.criteria = d.criteria;
     if(d.cons) state.cons = {minStart:d.cons.minStart||0, maxEnd:d.cons.maxEnd||1440, freeDays:d.cons.freeDays||[]};
@@ -98,3 +107,6 @@ export function load(){
     if(d.baseline && typeof d.baseline==='object') state.baseline = d.baseline;
   }catch(e){}
 }
+
+export const auOf = code => state.catalog.get(code)?.au || 0;
+export const planAU = () => state.plan.reduce((s,p)=>s+auOf(p.code),0);

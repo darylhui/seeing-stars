@@ -1,22 +1,33 @@
 /* ============================ Event wiring ============================ */
-import { $ } from './dom.js';
-import { state, save, assignColor, CRIT_DEFS } from './state.js';
+import { $, ic, esc, toast } from './dom.js';
+import { state, save, assignColor, CRIT_DEFS, planAU } from './state.js';
 import { allThemes, applyTheme, addCustomTheme, restoreDefaultThemes, THEME_FIELDS } from './themes.js';
 import {
-  placedSessions, indexClashCodes, solve, solStats, cmpSol, activeCriteria, rankAlternatives, fmtMin,
+  placedSessions, indexClashCodes, solve, solStats, cmpStats, activeCriteria, rankAlternatives, fmtMin,
 } from './planner.js';
 import { parseCourseText, htmlToText, pdfToText } from './parser.js';
 import { exportIcs } from './ics.js';
 import {
   renderHeaderStats, renderClashBanner, renderSidebar, renderGrid, renderSwapResult,
-  buildThemePicker, buildOptControls, hexA,
+  buildThemePicker, buildOptControls, hexA, inkOf,
 } from './render.js';
+import { initRecommender, openRec, closeRec, recOpen } from './recommend.js';
 
 export function renderAll(){ renderHeaderStats(); renderSidebar(); renderClashBanner(); renderGrid(); wireSidebar(); save(); }
+function refreshSidebar(){ renderSidebar(); wireSidebar(); }
 
-function addCourse(code){
+/* ----- Plan, candidates and catalog actions ----- */
+function addCourse(code, force){
   if(state.plan.some(p=>p.code===code)) return;
-  const c=state.catalog.get(code);
+  const c=state.catalog.get(code); if(!c) return;
+  const next=planAU()+c.au;
+  if(!force && state.auLimit && next>state.auLimit){
+    const acts=[{label:'Add anyway', fn:()=>addCourse(code,true)}];
+    if(!state.pool.includes(code)) acts.unshift({label:'Make candidate', fn:()=>addCandidate(code)});
+    toast(`${code} would bring you to ${next} AU, over your ${state.auLimit} AU limit.`,{tone:'warn',actions:acts});
+    return;
+  }
+  state.pool=state.pool.filter(x=>x!==code); state.later=state.later.filter(x=>x!==code);
   // auto-pick first clash-free index if possible
   const others=placedSessions(code);
   let chosen=null;
@@ -25,26 +36,66 @@ function addCourse(code){
   state.plan.push({code,chosen,locked:false,open:false});
   renderAll();
 }
+function addCandidate(code){
+  if(state.pool.includes(code)) return;
+  state.plan=state.plan.filter(p=>p.code!==code); state.later=state.later.filter(x=>x!==code);
+  state.pool.push(code);
+  renderAll();
+}
+function demote(code){
+  state.plan=state.plan.filter(p=>p.code!==code);
+  if(!state.pool.includes(code)) state.pool.push(code);
+  renderAll();
+}
 function removeCourse(code){ state.plan=state.plan.filter(p=>p.code!==code); renderAll(); }
+function deleteCourse(code){
+  const course=state.catalog.get(code); if(!course) return;
+  const snap={planIdx:state.plan.findIndex(p=>p.code===code), planEntry:state.plan.find(p=>p.code===code),
+    poolIdx:state.pool.indexOf(code), later:state.later.includes(code), base:state.baseline[code]};
+  state.catalog.delete(code);
+  state.plan=state.plan.filter(p=>p.code!==code); state.pool=state.pool.filter(c=>c!==code); state.later=state.later.filter(c=>c!==code);
+  delete state.baseline[code];
+  renderAll();
+  toast(`Deleted ${code} from your catalog.`,{actions:[{label:'Undo', fn:()=>{
+    state.catalog.set(code,course);
+    if(snap.planEntry) state.plan.splice(Math.min(snap.planIdx,state.plan.length),0,snap.planEntry);
+    if(snap.poolIdx>=0) state.pool.splice(Math.min(snap.poolIdx,state.pool.length),0,code);
+    if(snap.later) state.later.push(code);
+    if(snap.base) state.baseline[code]=snap.base;
+    renderAll();
+  }}]});
+}
 
 function wireSidebar(){
   const body=$('sideBody');
-  body.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();addCourse(b.dataset.add);});
-  body.querySelectorAll('[data-remove]').forEach(b=>b.onclick=e=>{e.stopPropagation();removeCourse(b.dataset.remove);});
-  body.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{const p=state.plan.find(x=>x.code===b.dataset.toggle);p.open=!p.open;renderSidebar();wireSidebar();});
-  body.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const[code,idx]=b.dataset.pick.split('|');const p=state.plan.find(x=>x.code===code);p.chosen=idx;p.open=false;renderAll();});
-  body.querySelectorAll('[data-lock]').forEach(b=>b.onclick=e=>{e.stopPropagation();const p=state.plan.find(x=>x.code===b.dataset.lock);p.locked=!p.locked;renderAll();});
-  const cs=$('catSearch'); if(cs){ cs.oninput=()=>{state.catSearch=cs.value; const pos=cs.selectionStart; renderSidebar(); wireSidebar(); const n=$('catSearch'); if(n){n.focus();n.setSelectionRange(pos,pos);} }; }
-  body.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{state.catFilter=b.dataset.filter;renderSidebar();wireSidebar();});
-  body.querySelectorAll('[data-setcat]').forEach(sel=>sel.onchange=()=>{const c=state.catalog.get(sel.dataset.setcat);if(c){c.category=sel.value;save();renderSidebar();wireSidebar();}});
+  const on=(sel,fn)=>body.querySelectorAll(sel).forEach(b=>b.onclick=e=>{e.stopPropagation();fn(b,e);});
+  on('[data-add]',b=>addCourse(b.dataset.add));
+  on('[data-pool]',b=>addCandidate(b.dataset.pool));
+  on('[data-take]',b=>addCourse(b.dataset.take));
+  on('[data-unpool]',b=>{state.pool=state.pool.filter(c=>c!==b.dataset.unpool);renderAll();});
+  on('[data-demote]',b=>demote(b.dataset.demote));
+  on('[data-remove]',b=>removeCourse(b.dataset.remove));
+  on('[data-del]',b=>deleteCourse(b.dataset.del));
+  on('[data-k]',b=>{state.pickK=Math.min(state.pool.length,Math.max(1,state.pickK+ +b.dataset.k));save();refreshSidebar();});
+  on('[data-goto]',b=>{ if(b.dataset.goto==='import') $('importScrim').classList.add('open'); else {state.sideTab=b.dataset.goto;refreshSidebar();} });
+  const rb=$('recBtn'); if(rb) rb.onclick=openRec;
+  body.querySelectorAll('[data-toggle]').forEach(h=>{
+    const tog=()=>{const p=state.plan.find(x=>x.code===h.dataset.toggle);p.open=!p.open;refreshSidebar();};
+    h.onclick=tog;
+    h.onkeydown=e=>{ if(e.target===h && (e.key==='Enter'||e.key===' ')){e.preventDefault();tog();} };
+  });
+  on('[data-pick]',b=>{const i=b.dataset.pick.indexOf('|');const code=b.dataset.pick.slice(0,i), idx=b.dataset.pick.slice(i+1);const p=state.plan.find(x=>x.code===code);p.chosen=idx;p.open=false;renderAll();});
+  on('[data-lock]',b=>{const p=state.plan.find(x=>x.code===b.dataset.lock);p.locked=!p.locked;renderAll();});
+  const cs=$('catSearch'); if(cs){ cs.oninput=()=>{state.catSearch=cs.value; const pos=cs.selectionStart; refreshSidebar(); const n=$('catSearch'); if(n){n.focus();n.setSelectionRange(pos,pos);} }; }
+  on('[data-filter]',b=>{state.catFilter=b.dataset.filter;refreshSidebar();});
+  body.querySelectorAll('[data-setcat]').forEach(sel=>{ sel.onclick=e=>e.stopPropagation(); sel.onchange=()=>{const c=state.catalog.get(sel.dataset.setcat);if(c){c.category=sel.value;save();refreshSidebar();}}; });
   // swap tab
   body.querySelectorAll('.swap-sel').forEach(sel=>sel.onchange=()=>{
     const code=sel.dataset.swapcode;
-    state.baseline[code]=sel.value||undefined;
-    if(!sel.value) delete state.baseline[code];
-    save(); renderSidebar(); wireSidebar();
-    // re-run result if already shown
-    if($('swapResult')&&$('swapResult').innerHTML) renderSwapResult();
+    if(sel.value) state.baseline[code]=sel.value; else delete state.baseline[code];
+    const shown=$('swapResult')&&$('swapResult').innerHTML;
+    save(); refreshSidebar();
+    if(shown) renderSwapResult();
   });
   const cb=$('computeSwap'); if(cb) cb.onclick=renderSwapResult;
 }
@@ -68,16 +119,35 @@ function addImported(c){
     renderAll();
   } else {
     renderHeaderStats();
-    if(state.sideTab==='catalog'){ renderSidebar(); wireSidebar(); }
+    if(state.sideTab!=='swap') refreshSidebar();
   }
   return existed;
 }
 
+/* ----- Unit limit popover ----- */
+const LIMIT_PRESETS=[null,18,20,21,23];
+function renderLimitPop(){
+  $('limInput').value=state.auLimit||'';
+  $('limPresets').innerHTML=LIMIT_PRESETS.map(v=>`<button class="chip-btn ${state.auLimit===v?'on':''}" data-lim="${v??''}">${v?v+' AU':'No limit'}</button>`).join('');
+  $('limPresets').querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>setLimit(b.dataset.lim?+b.dataset.lim:null));
+}
+function setLimit(v){
+  state.auLimit = v && v>0 ? Math.min(40,Math.round(v)) : null;
+  renderLimitPop(); renderAll();
+}
+function toggleUnitsPop(open){
+  const pop=$('unitsPop'); const o=open??!pop.classList.contains('open');
+  pop.classList.toggle('open',o); $('unitsBtn').setAttribute('aria-expanded',o);
+  if(o){ renderLimitPop(); $('themeMenu').classList.remove('open'); }
+}
+
 export function initEvents(){
+  initRecommender({renderAll, refreshSidebar});
+
   /* ----- tabs ----- */
-  $('tabPlan').onclick=()=>{state.sideTab='plan';renderSidebar();wireSidebar();};
-  $('tabCatalog').onclick=()=>{state.sideTab='catalog';renderSidebar();wireSidebar();};
-  $('tabSwap').onclick=()=>{state.sideTab='swap';renderSidebar();wireSidebar();};
+  $('tabPlan').onclick=()=>{state.sideTab='plan';refreshSidebar();};
+  $('tabCatalog').onclick=()=>{state.sideTab='catalog';refreshSidebar();};
+  $('tabSwap').onclick=()=>{state.sideTab='swap';refreshSidebar();};
 
   /* ----- mobile sidebar ----- */
   function openSide(o){ $('sidebar').classList.toggle('open',o); $('sideScrim').classList.toggle('open',o); }
@@ -85,11 +155,13 @@ export function initEvents(){
   $('sideScrim').onclick=()=>openSide(false);
 
   /* ----- ignore-lectures toggle ----- */
-  $('lecToggle').onclick=()=>{
-    state.ignoreLec=!state.ignoreLec;
-    $('lecToggle').classList.toggle('on',state.ignoreLec);
-    renderAll();
-  };
+  $('lecToggle').onclick=()=>{ state.ignoreLec=!state.ignoreLec; syncLecToggle(); renderAll(); };
+
+  /* ----- Unit limit ----- */
+  $('unitsBtn').onclick=e=>{e.stopPropagation();toggleUnitsPop();};
+  $('limDec').onclick=()=>setLimit((state.auLimit||Math.max(planAU(),19))-1);
+  $('limInc').onclick=()=>setLimit((state.auLimit||Math.max(planAU(),17))+1);
+  $('limInput').onchange=()=>setLimit(+$('limInput').value||null);
 
   /* ----- Optimize modal: priorities + constraints ----- */
   $('optBtn').onclick=()=>{ buildOptControls(); $('optBody').innerHTML=''; $('optScrim').classList.add('open'); };
@@ -99,43 +171,41 @@ export function initEvents(){
   $('runOpt').onclick=()=>{
     const active=state.plan.filter(p=>p.code);
     const body=$('optBody');
-    if(!active.length){ body.innerHTML='<p>Add some modules to your plan first.</p>'; return; }
+    if(!active.length){ body.innerHTML=`<div class="callout">${ic('info')}<div>Add some modules to your plan first.</div></div>`; return; }
     body.innerHTML='<p class="mini">Searching…</p>';
     setTimeout(()=>{
       const res=solve(2500);
       if(res.blocked && res.blocked.length){
-        body.innerHTML=`<p><b style="color:var(--bad)">${res.blocked.join(', ')}</b> ha${res.blocked.length>1?'ve':'s'} no index that fits your constraints. Loosen the time limits or free-day choices.</p>`;
+        body.innerHTML=`<div class="callout bad">${ic('alert')}<div><b>${res.blocked.map(esc).join(', ')}</b> ha${res.blocked.length>1?'ve':'s'} no index that fits your constraints. Loosen the time limits or free days.</div></div>`;
         return;
       }
-      const sols=res.sols;
-      if(!sols.length){
-        body.innerHTML=`<p><b style="color:var(--bad)">No fully clash-free combination exists</b> for these ${active.length} modules with the current locks/constraints. Try unlocking a module, relaxing a constraint, or removing one.</p>`;
+      if(!res.sols.length){
+        body.innerHTML=`<div class="callout bad">${ic('alert')}<div><b>No clash-free combination exists</b> for these ${active.length} modules with the current locks and constraints. Unlock a module, relax a constraint, or move one to Candidates.</div></div>`;
         return;
       }
-      sols.sort(cmpSol);
-      const top=sols.slice(0,6);
-      const active2=activeCriteria();
-      const order = active2.length ? active2.map(c=>CRIT_DEFS[c.key].label).join(' → ') : 'any valid (no priorities set)';
-      body.innerHTML=`<p>${sols.length>=2500?'2500+':sols.length} clash-free option${sols.length>1?'s':''} · ordered by <b style="color:var(--ink)">${order}</b>.</p>`+
-        top.map((m,i)=>{
-          const st=solStats(m);
-          return `<div class="sol-card">
-            <div class="sol-top"><span class="sol-badge">OPTION ${i+1}</span>
+      const ranked=res.sols.map(m=>({m,st:solStats(m)})).sort((a,b)=>cmpStats(a.st,b.st));
+      const top=ranked.slice(0,6);
+      const act=activeCriteria();
+      const order = act.length ? act.map(c=>CRIT_DEFS[c.key].label).join(', then ') : 'shortest gaps (no priorities set)';
+      const n=res.sols.length;
+      body.innerHTML=`<p>${n>=2500?'2500+':n} clash-free option${n>1?'s':''}, ranked by <b>${esc(order)}</b>.</p>`+
+        top.map(({m,st},i)=>`<div class="sol-card">
+            <div class="sol-top"><span class="sol-badge">${i===0?'Best':'Option '+(i+1)}</span>
               <div class="sol-stats">
                 <span><b>${st.days}</b> days</span>
-                <span><b>${(st.contact/60).toFixed(1)}h</b> ${state.ignoreLec?'non-lec':''}</span>
+                <span><b>${(st.contact/60).toFixed(1)}h</b>${state.ignoreLec?' excl. lectures':''}</span>
                 <span>gaps <b>${(st.gap/60).toFixed(1)}h</b></span>
                 <span>first <b>${fmtMin(st.earliest)}</b></span>
                 <span>last <b>${fmtMin(st.latest)}</b></span>
               </div></div>
-            <div class="sol-idx">${Object.keys(m).sort().map(code=>`<span style="color:${state.colorOf[code]};border-color:${hexA(state.colorOf[code],.4)}">${code} ${m[code]}</span>`).join('')}</div>
-            <button class="btn primary" data-apply='${i}'>Apply this option</button>
-          </div>`;
-        }).join('');
+            <div class="sol-idx">${Object.keys(m).sort().map(code=>`<span style="color:${inkOf(state.colorOf[code])};border-color:${hexA(state.colorOf[code],.4)}">${esc(code)} ${esc(m[code])}</span>`).join('')}</div>
+            <button class="btn ${i===0?'primary':''}" data-apply="${i}">Apply this option</button>
+          </div>`).join('');
       body.querySelectorAll('[data-apply]').forEach(btn=>btn.onclick=()=>{
-        const m=top[+btn.dataset.apply];
+        const m=top[+btn.dataset.apply].m;
         state.plan.forEach(p=>{ if(m[p.code]) p.chosen=m[p.code]; });
         $('optScrim').classList.remove('open'); renderAll();
+        toast('Applied. Your timetable is updated.');
       });
     },30);
   };
@@ -175,7 +245,7 @@ export function initEvents(){
     const parts=[];
     if(added) parts.push(`added ${added}`);
     if(updated) parts.push(`updated ${updated}`);
-    st.textContent=(okAny?`Done — ${parts.join(', ')} as ${state.impCat}. `:'')+(errs.length?errs.join(' | '):'');
+    st.textContent=(okAny?`Done: ${parts.join(', ')} as ${state.impCat}. `:'')+(errs.length?errs.join(' | '):'');
     e.target.value='';
   };
 
@@ -184,7 +254,7 @@ export function initEvents(){
   $('exportBtn').onclick=()=>{
     const rows=[['Module','Title','Category','Selected index','Alt 1','Alt 2','Alt 3','Alt 4','Alt 5']];
     const inPlan=state.plan.filter(p=>p.code);
-    if(!inPlan.length){ alert('Add some modules to your plan first.'); return; }
+    if(!inPlan.length){ toast('Add some modules to your plan first.',{tone:'warn'}); return; }
     for(const p of inPlan){
       const c=state.catalog.get(p.code);
       const alts=rankAlternatives(p.code,5);
@@ -192,7 +262,7 @@ export function initEvents(){
       rows.push([p.code, c.title, c.category||'', p.chosen||'', ...alts]);
     }
     const csv=rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
-    const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+    const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
     a.download='seeing-stars-indexes.csv'; a.click(); URL.revokeObjectURL(a.href);
   };
@@ -217,7 +287,7 @@ export function initEvents(){
 
   /* ----- ICS export ----- */
   $('icsBtn').onclick=()=>{
-    if(!state.plan.filter(p=>p.chosen).length){ alert('Add some modules and pick indexes first.'); return; }
+    if(!state.plan.filter(p=>p.chosen).length){ toast('Add some modules and pick indexes first.',{tone:'warn'}); return; }
     $('icsScrim').classList.add('open');
   };
   $('icsClose').onclick=()=>$('icsScrim').classList.remove('open');
@@ -226,14 +296,11 @@ export function initEvents(){
 
   /* ----- Theme picker ----- */
   $('themeBtn').onclick=e=>{
-    e.stopPropagation();
+    e.stopPropagation(); toggleUnitsPop(false);
     const menu=$('themeMenu');
     if(!menu.classList.contains('open')) buildThemePicker();
     menu.classList.toggle('open');
   };
-  document.addEventListener('click',e=>{
-    if(!$('themeWrap').contains(e.target)) $('themeMenu').classList.remove('open');
-  });
 
   /* ----- Custom theme editor ----- */
   function buildColorGrid(source){
@@ -246,27 +313,49 @@ export function initEvents(){
   function openThemeEditor(){
     const themes=allThemes();
     const base=themes[state.currentTheme]||Object.values(themes)[0];
-    $('themeBase').innerHTML=Object.entries(themes).map(([key,t])=>`<option value="${key}" ${key===state.currentTheme?'selected':''}>${t.name}</option>`).join('');
+    $('themeBase').innerHTML=Object.entries(themes).map(([key,t])=>`<option value="${esc(key)}" ${key===state.currentTheme?'selected':''}>${esc(t.name)}</option>`).join('');
     $('themeName').value='';
     buildColorGrid(base);
     $('themeMenu').classList.remove('open');
     $('themeEditScrim').classList.add('open');
+    $('themeName').focus();
   }
   $('themeBase').onchange=()=>{ buildColorGrid(allThemes()[$('themeBase').value]); };
-  $('newThemeBtn').onclick=openThemeEditor;
+  $('newThemeBtn').onclick=e=>{ e.stopPropagation(); openThemeEditor(); };
   $('themeEditClose').onclick=()=>$('themeEditScrim').classList.remove('open');
   $('themeEditScrim').onclick=e=>{if(e.target===$('themeEditScrim'))$('themeEditScrim').classList.remove('open');};
   $('themeSaveBtn').onclick=()=>{
     const name=$('themeName').value.trim();
-    if(!name){ alert('Give your theme a name first.'); return; }
+    if(!name){ toast('Give your theme a name first.',{tone:'warn'}); $('themeName').focus(); return; }
     const colors={};
     $('colorGrid').querySelectorAll('input[data-var]').forEach(inp=>{ colors[inp.dataset.var]=inp.value; });
     const key=addCustomTheme(name, colors);
     applyTheme(key);
     $('themeEditScrim').classList.remove('open');
+    toast(`Saved and applied ${name}.`);
   };
-  $('resetThemesBtn').onclick=()=>{
-    if(!confirm('Bring back every built-in theme you\'ve deleted?')) return;
-    restoreDefaultThemes();
+  $('resetThemesBtn').onclick=e=>{
+    e.stopPropagation();
+    const n=state.removedThemes.length;
+    restoreDefaultThemes(); buildThemePicker();
+    toast(n?`Restored ${n} built-in theme${n>1?'s':''}.`:'All built-in themes are already here.');
   };
+
+  /* ----- Global dismiss: outside clicks and Escape ----- */
+  document.addEventListener('click',e=>{
+    if(!$('themeWrap').contains(e.target)) $('themeMenu').classList.remove('open');
+    if(!$('unitsWrap').contains(e.target)) toggleUnitsPop(false);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape') return;
+    if($('unitsPop').classList.contains('open')){ toggleUnitsPop(false); $('unitsBtn').focus(); return; }
+    if($('themeMenu').classList.contains('open')){ $('themeMenu').classList.remove('open'); $('themeBtn').focus(); return; }
+    if(recOpen()){ closeRec(); return; }
+    if($('welcomeScrim').classList.contains('open')){ closeWelcome(); return; }
+    const open=[...document.querySelectorAll('.scrim.open')].pop();
+    if(open){ open.classList.remove('open'); return; }
+    if($('sidebar').classList.contains('open')) openSide(false);
+  });
 }
+
+export function syncLecToggle(){ $('lecToggle').classList.toggle('on',state.ignoreLec); $('lecToggle').setAttribute('aria-checked',state.ignoreLec); }
