@@ -10,14 +10,18 @@ import {
   counts, isLec, fmtMin, computeSwapOrder, activeRank, maxFitByLimit,
 } from './planner.js';
 
+// Compact week label: none for every week, ODD/EVEN, otherwise ranges like W1–9 or W2,4,6.
 export function weekLabel(w){
-  if(w.length>=13) return null;
+  if(!w || !w.length || w.length>=13) return null;
   const odd=[1,3,5,7,9,11,13], even=[2,4,6,8,10,12];
   const eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
   if(eq(w,odd)) return 'ODD';
   if(eq(w,even)) return 'EVEN';
-  if(w[0]===2&&w[w.length-1]===13&&w.length===12) return 'W2–13';
-  return 'W'+w[0]+'+';
+  const parts=[]; let a=w[0], b=w[0];
+  for(const x of w.slice(1)){ if(x===b+1) b=x; else { parts.push(a===b?a:`${a}–${b}`); a=b=x; } }
+  parts.push(a===b?a:`${a}–${b}`);
+  const label='W'+parts.join(',');
+  return label.length<=9 ? label : `${w.length} wks`;
 }
 export function sessAbbr(t){ return t==='Lec/Studio'?'LEC':t==='Tut'?'TUT':t==='Lab'?'LAB':t.slice(0,3).toUpperCase(); }
 
@@ -74,6 +78,18 @@ export function emptyState(icon,title,desc,action=''){
   return `<div class="empty">${ic(icon)}<div class="et">${title}</div><div>${desc}</div>${action}</div>`;
 }
 
+// Venue changes mid-semester make STARS list one class twice; fold those rows together.
+function foldSessions(sessions){
+  const out=[];
+  for(const s of sessions){
+    const f=out.find(o=>o.type===s.type&&o.day===s.day&&o.start===s.start&&o.end===s.end);
+    if(!f){ out.push({...s, venues:[s.venue], weeks:[...s.weeks]}); continue; }
+    if(!f.venues.includes(s.venue)) f.venues.push(s.venue);
+    f.weeks=[...new Set([...f.weeks,...s.weeks])].sort((a,b)=>a-b);
+  }
+  return out;
+}
+
 function planCardHTML(p){
   const c=state.catalog.get(p.code); const col=state.colorOf[p.code];
   const others=placedSessions(p.code);
@@ -82,7 +98,7 @@ function planCardHTML(p){
   if(chosen){
     const clashCodes=indexClashCodes(p.code,chosen,others);
     summary=`<span class="idx-chip">${esc(p.chosen)}</span>`+
-      chosen.sessions.map(s=>`<span class="sess-mini">${sessAbbr(s.type)} ${DAYS[s.day]} ${fmtMin(s.start)}</span>`).join('')+
+      foldSessions(chosen.sessions).map(s=>`<span class="sess-mini">${sessAbbr(s.type)} ${DAYS[s.day]} ${fmtMin(s.start)}</span>`).join('')+
       (clashCodes.length?`<span class="clash-note">${ic('alert')}Clashes ${clashCodes.map(esc).join(', ')}</span>`:'');
   } else summary=`<span class="idx-chip unset">No index</span>`;
   const opts=p.open?`<div class="idx-list">${c.indexes.map(ix=>{
@@ -92,7 +108,7 @@ function planCardHTML(p){
     return `<button class="idx-opt ${sel?'sel':''}" data-pick="${esc(p.code)}|${esc(ix.index)}" aria-pressed="${sel}">
       <span class="idx-status ${free?'free':'clash'}" aria-hidden="true"></span>
       <span class="idx-num">${esc(ix.index)}</span>
-      <span class="idx-sess">${ix.sessions.map(s=>`<span><b>${sessAbbr(s.type)}</b> ${DAYS[s.day]} ${fmtMin(s.start)}–${fmtMin(s.end)} · ${esc(s.venue)}${weekLabel(s.weeks)?' · '+weekLabel(s.weeks):''}</span>`).join('')}
+      <span class="idx-sess">${foldSessions(ix.sessions).map(s=>`<span><b>${sessAbbr(s.type)}</b> ${DAYS[s.day]} ${fmtMin(s.start)}–${fmtMin(s.end)} · ${s.venues.map(esc).join(' / ')}${weekLabel(s.weeks)?' · '+weekLabel(s.weeks):''}</span>`).join('')}
       ${free?'':`<span class="idx-clashwith">Clashes with ${clashCodes.map(esc).join(', ')}</span>`}</span>
     </button>`;
   }).join('')}</div>`:'';
@@ -280,6 +296,51 @@ function dayMinutes(){
 }
 function fmtHrs(m){ return m? (Math.round(m/60*10)/10)+'h' : '0h'; }
 
+// One block per class. STARS lists a class twice when its venue changes partway through
+// the semester (LT27 for weeks 1–9, ONLINE for 10–13, say), so rows with the same module,
+// type, day and time are merged back into one block that keeps every venue.
+function gridItems(clashSet){
+  const merged=new Map();
+  for(const p of state.plan){
+    if(!p.chosen) continue; const ix=getIndex(p.code,p.chosen); if(!ix) continue;
+    for(const s of ix.sessions){
+      if(s.day>4) continue;
+      const key=`${p.code}|${s.type}|${s.day}|${s.start}|${s.end}`;
+      let it=merged.get(key);
+      if(!it){
+        it={code:p.code, chosen:p.chosen, col:state.colorOf[p.code], type:s.type, day:s.day, start:s.start, end:s.end,
+          weeks:new Set(), venues:[], isClash:false, optional:!counts(s)};
+        merged.set(key,it);
+      }
+      s.weeks.forEach(w=>it.weeks.add(w));
+      const v=it.venues.find(x=>x.v===s.venue);
+      if(v) v.w.push(...s.weeks); else it.venues.push({v:s.venue, w:[...s.weeks]});
+      if(clashSet.has(p.code+'|'+p.chosen+'|'+s.day+'|'+s.start)) it.isClash=true;
+    }
+  }
+  return [...merged.values()].map(it=>{
+    it.weeks=[...it.weeks].sort((a,b)=>a-b);
+    it.venues.forEach(x=>x.w.sort((a,b)=>a-b));
+    it.venues.sort((a,b)=>a.w[0]-b.w[0]);
+    return it;
+  });
+}
+
+// Overlapping classes on a day sit side by side in columns instead of on top of each other.
+function layoutDay(items){
+  items.sort((a,b)=>a.start-b.start || b.end-a.end);
+  let cluster=[], colEnds=[], clusterEnd=-1;
+  const close=()=>{ cluster.forEach(it=>it.ncols=colEnds.length); cluster=[]; colEnds=[]; };
+  for(const it of items){
+    if(it.start>=clusterEnd) close();
+    let c=colEnds.findIndex(e=>e<=it.start);
+    if(c<0){ c=colEnds.length; colEnds.push(0); }
+    colEnds[c]=it.end; it.col_=c;
+    cluster.push(it); clusterEnd=Math.max(clusterEnd,it.end);
+  }
+  close();
+}
+
 export function renderGrid(){
   const head=$('ttHead'); const body=$('ttBody');
   const todayIdx=(new Date().getDay()+6)%7; // Mon=0
@@ -292,74 +353,59 @@ export function renderGrid(){
     return `<div class="day ${i===todayIdx?'today':''}"><b>${d}</b><span class="dayhrs ${cls}">${label}</span></div>`;
   }).join('');
   const wk=$('wkHrs'); if(wk) wk.innerHTML=`<b>${fmtHrs(mins.reduce((a,b)=>a+b,0))}</b> / week`;
-  let axis='<div class="axis">';
-  for(let m=GRID_START;m<GRID_END;m+=60) axis+=`<div class="hr"><span>${fmtMin(m)}</span></div>`;
-  axis+='</div>';
-  let cols='';
-  for(let d=0;d<5;d++){
-    let hrs=''; for(let m=GRID_START;m<GRID_END;m+=60) hrs+='<div class="hr"></div>';
-    cols+=`<div class="daycol ${d===todayIdx?'today':''}" data-day="${d}">${hrs}</div>`;
-  }
-  body.innerHTML=axis+cols;
-  // place blocks: group same-slot sessions and stack them vertically
+
   const conf=clashReport();
   const clashSet=new Set();
   conf.forEach(([a,b])=>{ clashSet.add(a.code+'|'+a.idx+'|'+a.day+'|'+a.start); clashSet.add(b.code+'|'+b.idx+'|'+b.day+'|'+b.start); });
+  const items=gridItems(clashSet);
+
+  // Hours shown: 08:00–18:00 at least, stretched to fit the earliest and latest class.
+  const gStart=Math.min(GRID_START, ...items.map(it=>Math.floor(it.start/60)*60));
+  const gEnd=Math.max(1080, ...items.map(it=>Math.ceil(it.end/60)*60));
+
+  let axis='<div class="axis">';
+  for(let m=gStart;m<gEnd;m+=60) axis+=`<div class="hr"><span>${fmtMin(m)}</span></div>`;
+  axis+='</div>';
+  let cols='';
+  for(let d=0;d<5;d++){
+    let hrs=''; for(let m=gStart;m<gEnd;m+=60) hrs+='<div class="hr"></div>';
+    cols+=`<div class="daycol ${d===todayIdx?'today':''}" data-day="${d}">${hrs}</div>`;
+  }
+  body.innerHTML=axis+cols;
   const colEls=[...body.querySelectorAll('.daycol')];
 
-  const allSegs=[];
-  for(const p of state.plan){
-    if(!p.chosen) continue; const ix=getIndex(p.code,p.chosen); if(!ix) continue;
-    for(const s of ix.sessions){
-      if(s.day>4) continue;
-      allSegs.push({s, code:p.code, chosen:p.chosen, col:state.colorOf[p.code],
-        isClash:clashSet.has(p.code+'|'+p.chosen+'|'+s.day+'|'+s.start)});
-    }
-  }
-  const slotMap=new Map();
-  for(const seg of allSegs){
-    const key=`${seg.s.day}|${seg.s.start}|${seg.s.end}`;
-    if(!slotMap.has(key)) slotMap.set(key,[]);
-    slotMap.get(key).push(seg);
-  }
-  for(const [,group] of slotMap){
-    const {s:fs}=group[0];
-    const top=(fs.start-GRID_START)*PX_PER_MIN;
-    const unitH=(fs.end-fs.start)*PX_PER_MIN;
-    const tip=g=>`${g.code} ${sessAbbr(g.s.type)} · index ${g.chosen}\n${DAYFULL[g.s.day]} ${fmtMin(g.s.start)}–${fmtMin(g.s.end)}${g.s.venue?' · '+g.s.venue:''}${weekLabel(g.s.weeks)?'\nWeeks: '+g.s.weeks.join(', '):''}`;
-    if(group.length===1){
-      const g=group[0]; const {s,code,chosen,col,isClash}=g;
-      const wl=weekLabel(s.weeks);
+  for(let d=0;d<5;d++){
+    const dayItems=items.filter(it=>it.day===d);
+    layoutDay(dayItems);
+    for(const it of dayItems){
+      const {code,chosen,col}=it;
+      const top=(it.start-gStart)*PX_PER_MIN;
+      const h=(it.end-it.start)*PX_PER_MIN-3;
+      const wl=weekLabel(it.weeks);
+      const venue=it.venues.map(x=>x.v).filter(Boolean).join(' / ');
+      const venueTip=it.venues.length>1
+        ? it.venues.map(x=>`${x.v} (${weekLabel(x.w)||'all weeks'})`).join(', ')
+        : venue;
       const div=document.createElement('div');
-      div.className='block'+(isClash?' clash':'');
-      div.title=tip(g);
-      div.style.top=top+'px'; div.style.height=(unitH-3)+'px';
+      div.className='block'+(it.isClash?' clash':'')+(it.optional?' optional':'')+(h<40?' compact':'');
+      div.title=`${code} ${sessAbbr(it.type)} · index ${chosen}\n${DAYFULL[d]} ${fmtMin(it.start)}–${fmtMin(it.end)}`
+        +(venueTip?`\n${venueTip}`:'')+(wl?`\nWeeks ${it.weeks.join(', ')}`:'')+(it.optional?'\nLecture: ignored in hours and constraints':'');
+      div.style.top=top+'px'; div.style.height=h+'px';
+      div.style.left=`calc(${it.col_*100/it.ncols}% + 3px)`;
+      div.style.width=`calc(${100/it.ncols}% - 6px)`;
       div.style.background=hexA(col,.2); div.style.borderColor=hexA(col,.35); div.style.borderLeftColor=col;
-      div.innerHTML=`${wl?`<span class="bk-wk" style="color:${inkOf(col)}">${wl}</span>`:''}
-        <div class="bk-code" style="color:${inkOf(col)}">${esc(code)}</div>
-        <div class="bk-type">${sessAbbr(s.type)} · ${esc(chosen)}${s.venue?' · '+esc(s.venue):''}</div>`;
-      colEls[s.day].appendChild(div);
-    } else {
-      group.sort((a,b)=>Math.min(...a.s.weeks)-Math.min(...b.s.weeks));
-      const anyClash=group.some(g=>g.isClash);
-      const container=document.createElement('div');
-      container.className='block-stack'+(anyClash?' clash':'');
-      container.style.cssText=`top:${top}px;height:${unitH-3}px;`;
-      group.forEach(g=>{
-        const {s,code,chosen,col,isClash}=g;
-        const wl=weekLabel(s.weeks);
-        const sub=document.createElement('div');
-        sub.className='stack-item'+(isClash?' clash-item':'');
-        sub.title=tip(g);
-        sub.style.borderLeftColor=col; sub.style.background=hexA(col,.14);
-        sub.innerHTML=`<div class="bk-row1">
-          <span class="bk-code" style="color:${inkOf(col)}">${esc(code)}</span>
-          ${wl?`<span class="bk-wk" style="color:${inkOf(col)};background:${hexA(col,.22)}">${wl}</span>`:''}
-        </div>
-        <div class="bk-type">${sessAbbr(s.type)} · ${esc(chosen)}${s.venue?' · '+esc(s.venue):''}</div>`;
-        container.appendChild(sub);
-      });
-      colEls[fs.day].appendChild(container);
+      const wkBadge=wl?`<span class="bk-wk" style="color:${inkOf(col)};background:${hexA(col,.22)}">${esc(wl)}</span>`:'';
+      div.innerHTML = it.ncols>1
+        // Side-by-side blocks are narrow: give the code its own line.
+        ? `<div class="bk-row1"><span class="bk-code" style="color:${inkOf(col)}">${esc(code)}</span></div>
+           <div class="bk-row1"><span class="bk-kind">${sessAbbr(it.type)}</span>${wkBadge}</div>
+           <div class="bk-type">${esc(chosen)}${venue?' · '+esc(venue):''}</div>`
+        : `<div class="bk-row1">
+             <span class="bk-code" style="color:${inkOf(col)}">${esc(code)}</span>
+             <span class="bk-kind">${sessAbbr(it.type)}</span>${wkBadge}
+           </div>
+           <div class="bk-type">${esc(chosen)}${venue?' · '+esc(venue):''}</div>`;
+      colEls[d].appendChild(div);
     }
   }
 }
