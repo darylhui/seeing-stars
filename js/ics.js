@@ -1,8 +1,8 @@
 /* ============================ ICS Export ============================ */
-import { $ } from './dom.js';
-import { state } from './state.js';
-import { getIndex, counts } from './planner.js';
-import { weekLabel, sessAbbr } from './render.js';
+import { $ } from './dom.js?v=6';
+import { state } from './state.js?v=6';
+import { getIndex, counts } from './planner.js?v=6';
+import { weekLabel, sessAbbr } from './render.js?v=6';
 
 function icsEsc(s){ return String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'); }
 function icsFold(line){

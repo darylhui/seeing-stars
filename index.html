@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#161C24">
 <title>Zenith</title>
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
-<link rel="stylesheet" href="css/styles.css">
+<!-- ?v= is the release number: bump it here, on main.js and in every js import when shipping,
+     so browsers fetch the new files instead of mixing them with cached old ones. -->
+<link rel="stylesheet" href="css/styles.css?v=6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -49,10 +51,10 @@
     </button>
     <div class="brand">
       <!-- Constellation rising to its zenith star; colours follow the active theme -->
-      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
-        <g class="logo-lines"><polyline points="11,51 21,41 17,29 30,25 40,33 46,19"/><line x1="40" y1="33" x2="52" y2="43"/></g>
-        <g class="logo-dots"><circle cx="11" cy="51" r="3.4"/><circle cx="21" cy="41" r="3.4"/><circle cx="17" cy="29" r="3.4"/><circle cx="30" cy="25" r="3.4"/><circle cx="40" cy="33" r="3.4"/><circle cx="52" cy="43" r="3.4"/></g>
-        <path class="logo-star" d="M47 4 Q47 15 58 15 Q47 15 47 26 Q47 15 36 15 Q47 15 47 4 Z"/>
+      <svg class="logo" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true">
+        <g class="logo-lines" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="11,51 21,41 17,29 30,25 40,33 46,19"/><line x1="40" y1="33" x2="52" y2="43"/></g>
+        <g class="logo-dots" fill="currentColor"><circle cx="11" cy="51" r="3.4"/><circle cx="21" cy="41" r="3.4"/><circle cx="17" cy="29" r="3.4"/><circle cx="30" cy="25" r="3.4"/><circle cx="40" cy="33" r="3.4"/><circle cx="52" cy="43" r="3.4"/></g>
+        <path class="logo-star" fill="currentColor" d="M47 4 Q47 15 58 15 Q47 15 47 26 Q47 15 36 15 Q47 15 47 4 Z"/>
       </svg>
       <h1>Zenith</h1>
     </div>
@@ -298,6 +300,6 @@ Index Type Group Day Time Venue Remark
   </div>
 </div>
 
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

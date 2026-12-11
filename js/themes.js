@@ -1,5 +1,5 @@
 /* ============================ Themes ============================ */
-import { state, save } from './state.js';
+import { state, save } from './state.js?v=6';
 
 export const THEME_FIELDS = [
   ['--bg','Background'], ['--panel','Panel'], ['--panel2','Panel (alt)'], ['--line','Border'],
