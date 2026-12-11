@@ -6,7 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#161C24">
-<title>Seeing Stars</title>
+<title>Zenith</title>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -47,7 +48,13 @@
       <svg class="ic"><use href="#i-menu"/></svg>
     </button>
     <div class="brand">
-      <h1>Seeing Stars</h1>
+      <!-- Constellation rising to its zenith star; colours follow the active theme -->
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <g class="logo-lines"><polyline points="11,51 21,41 17,29 30,25 40,33 46,19"/><line x1="40" y1="33" x2="52" y2="43"/></g>
+        <g class="logo-dots"><circle cx="11" cy="51" r="3.4"/><circle cx="21" cy="41" r="3.4"/><circle cx="17" cy="29" r="3.4"/><circle cx="30" cy="25" r="3.4"/><circle cx="40" cy="33" r="3.4"/><circle cx="52" cy="43" r="3.4"/></g>
+        <path class="logo-star" d="M47 4 Q47 15 58 15 Q47 15 47 26 Q47 15 36 15 Q47 15 47 4 Z"/>
+      </svg>
+      <h1>Zenith</h1>
     </div>
     <div class="hspacer"></div>
 
@@ -254,10 +261,10 @@ Index Type Group Day Time Venue Remark
 <!-- Welcome modal -->
 <div class="scrim" id="welcomeScrim">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-    <div class="modal-head"><h2 id="welcomeTitle">Welcome to Seeing Stars</h2>
+    <div class="modal-head"><h2 id="welcomeTitle">Welcome to Zenith</h2>
       <button class="icon-btn" id="welcomeClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="modal-body">
-      <p>Seeing Stars is a clash-free index planner for NTU. Nothing is preloaded: you bring your own modules, and everything is saved on this device only.</p>
+      <p>Zenith is a clash-free index planner for NTU. Nothing is preloaded: you bring your own modules, and everything is saved on this device only.</p>
       <ol class="how">
         <li><b>Get your module files.</b> In STARS Planner, open each module's <i>Content of Course</i> page and save it as <code>.html</code>. One file per module.</li>
         <li><b>Import them.</b> Choose Core, MPE or Other, then select the files. Re-import whenever a module changes, and delete ones you no longer need from Catalog.</li>

@@ -17,7 +17,7 @@ export const CRIT_DEFS = {
   efinish: {label:'Finish earlier in the day', short:'an earlier finish'},
 };
 
-const STORE = 'seeing_stars_v1';
+const STORE = 'seeing_stars_v1';   // kept from the old name so saved plans carry over
 const LEGACY_STORE = 'ntu_idx_planner_v1'; // migrate silently from the pre-rebrand key
 
 // Single shared mutable state object — modules import `state` and read/write its

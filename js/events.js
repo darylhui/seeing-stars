@@ -274,7 +274,7 @@ export function initEvents(){
     const csv=rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
     const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-    a.download='seeing-stars-indexes.csv'; a.click(); URL.revokeObjectURL(a.href);
+    a.download='zenith-indexes.csv'; a.click(); URL.revokeObjectURL(a.href);
   };
 
   /* ----- Welcome / help ----- */
