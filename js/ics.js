@@ -26,8 +26,8 @@ export function exportIcs(){
   }
 
   const lines=[
-    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Seeing Stars//EN',
-    'CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Seeing Stars Timetable',
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Zenith//EN',
+    'CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Zenith Timetable',
     'X-WR-TIMEZONE:Asia/Singapore',
     'BEGIN:VTIMEZONE','TZID:Asia/Singapore',
     'BEGIN:STANDARD','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:SGT',
@@ -53,7 +53,7 @@ export function exportIcs(){
         const wl=weekLabel(s.weeks)||`W${week}`;
         lines.push(
           'BEGIN:VEVENT',
-          icsFold(`UID:seeingstars-${uid}-${Date.now()}@planner`),
+          icsFold(`UID:zenith-${uid}-${Date.now()}@planner`),
           icsFold(`DTSTART;TZID=Asia/Singapore:${dtstart}`),
           icsFold(`DTEND;TZID=Asia/Singapore:${dtend}`),
           icsFold(`SUMMARY:${summary} ${wl}`),
@@ -72,6 +72,6 @@ export function exportIcs(){
   const ics=lines.join('\r\n')+'\r\n';
   const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download='seeing-stars.ics'; a.click(); URL.revokeObjectURL(a.href);
+  a.download='zenith.ics'; a.click(); URL.revokeObjectURL(a.href);
   $('icsStatus').textContent=`Exported ${count} events`; $('icsStatus').style.color='var(--good)';
 }
