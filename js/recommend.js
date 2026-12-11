@@ -1,10 +1,10 @@
 /* ============================ Candidate recommender (modal) ============================ */
-import { $, ic, esc, toast } from './dom.js';
-import { state, CRIT_DEFS, save, planAU } from './state.js';
+import { $, ic, esc, toast } from './dom.js?v=6';
+import { state, CRIT_DEFS, save, planAU } from './state.js?v=6';
 import {
   activeCriteria, kSubsets, nCr, evalCombo, cmpCombo, whyBetter, maxFitByLimit, fitsAlone,
   fmtMin, fmtH, REC_COMBO_CAP,
-} from './planner.js';
+} from './planner.js?v=6';
 
 let hooks = { renderAll(){}, refreshSidebar(){} };
 let recRun = 0;

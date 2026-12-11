@@ -82,7 +82,7 @@ header{
 }
 .brand{display:flex;align-items:center;gap:9px;line-height:1.2;min-width:0}
 .logo{width:26px;height:26px;flex:none}
-.logo-lines{fill:none;stroke:var(--line-2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.logo-lines{fill:none;stroke:var(--line-2);stroke-opacity:1;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .logo-dots{fill:var(--ink)}
 .logo-star{fill:var(--accent)}
 .brand h1{font-size:15px;font-weight:650;margin:0;letter-spacing:.01em}

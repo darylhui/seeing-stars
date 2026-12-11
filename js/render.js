@@ -1,14 +1,14 @@
 /* ============================ Rendering ============================ */
-import { $, ic, esc, toast } from './dom.js';
+import { $, ic, esc, toast } from './dom.js?v=6';
 
 const isStar = code => state.starred.includes(code);
 const starBtn = code => `<button class="icon-btn sm star-btn ${isStar(code)?'on':''}" data-star="${esc(code)}" aria-pressed="${isStar(code)}" title="${isStar(code)?'Priority module: planned first. Click to unstar':'Make this a priority module: planned first'}" aria-label="Priority: ${esc(code)}">${ic('star')}</button>`;
-import { state, DAYS, DAYFULL, CRIT_DEFS, save, GRID_START, GRID_END, PX_PER_MIN, planAU } from './state.js';
-import { allThemes, applyTheme, deleteTheme, isLightTheme, BUILTIN_THEMES } from './themes.js';
+import { state, DAYS, DAYFULL, CRIT_DEFS, save, GRID_START, GRID_END, PX_PER_MIN, planAU } from './state.js?v=6';
+import { allThemes, applyTheme, deleteTheme, isLightTheme, BUILTIN_THEMES } from './themes.js?v=6';
 import {
   getIndex, indexClashCodes, placedSessions, clashReport,
   counts, isLec, fmtMin, computeSwapOrder, activeRank, maxFitByLimit,
-} from './planner.js';
+} from './planner.js?v=6';
 
 // Compact week label: none for every week, ODD/EVEN, otherwise ranges like W1–9 or W2,4,6.
 export function weekLabel(w){

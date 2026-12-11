@@ -1,5 +1,5 @@
 /* ============================ Clash logic, optimizer & swap planner ============================ */
-import { state, CRIT_DEFS, auOf, planAU } from './state.js';
+import { state, CRIT_DEFS, auOf, planAU } from './state.js?v=6';
 
 // A session "counts" toward your on-campus burden unless it's a lecture and we're ignoring lectures
 export const isLec = s => s.type==='Lec/Studio';

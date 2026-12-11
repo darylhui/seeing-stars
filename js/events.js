@@ -1,17 +1,17 @@
 /* ============================ Event wiring ============================ */
-import { $, ic, esc, toast } from './dom.js';
-import { state, save, assignColor, CRIT_DEFS, planAU } from './state.js';
-import { allThemes, applyTheme, addCustomTheme, restoreDefaultThemes, THEME_FIELDS } from './themes.js';
+import { $, ic, esc, toast } from './dom.js?v=6';
+import { state, save, assignColor, CRIT_DEFS, planAU } from './state.js?v=6';
+import { allThemes, applyTheme, addCustomTheme, restoreDefaultThemes, THEME_FIELDS } from './themes.js?v=6';
 import {
   placedSessions, indexClashCodes, solve, solStats, cmpStats, activeCriteria, rankAlternatives, fmtMin,
-} from './planner.js';
-import { parseCourseText, htmlToText, pdfToText } from './parser.js';
-import { exportIcs } from './ics.js';
+} from './planner.js?v=6';
+import { parseCourseText, htmlToText, pdfToText } from './parser.js?v=6';
+import { exportIcs } from './ics.js?v=6';
 import {
   renderHeaderStats, renderClashBanner, renderSidebar, renderGrid, renderSwapResult,
   buildThemePicker, buildOptControls, hexA, inkOf,
-} from './render.js';
-import { initRecommender, openRec, closeRec, recOpen } from './recommend.js';
+} from './render.js?v=6';
+import { initRecommender, openRec, closeRec, recOpen } from './recommend.js?v=6';
 
 export function renderAll(){ renderHeaderStats(); renderSidebar(); renderClashBanner(); renderGrid(); wireSidebar(); save(); }
 function refreshSidebar(){ renderSidebar(); wireSidebar(); }
