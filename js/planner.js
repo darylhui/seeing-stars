@@ -86,8 +86,39 @@ export function solveFor(entries, maxSolutions, nodeCap=600000){
   return {sols, blocked:[]};
 }
 export function solve(maxSolutions){ return solveFor(state.plan, maxSolutions); }
-export function solStats(m){
+/* ----- Stacking: same-type classes on as few days as possible, back to back ----- */
+export const STACK_TYPES = { stackLab:'Lab', stackTut:'Tut', stackLec:'Lec/Studio' };
+// For one session type: the number of days it lands on, and the idle time between
+// those classes within a day. Idle time is worked out week by week, so an odd-week
+// lab and an even-week lab on the same day are not counted as a gap.
+function stackStats(ss, type){
+  const byDay={};
+  for(const s of ss) if(s.type===type) (byDay[s.day]=byDay[s.day]||[]).push(s);
+  let gap=0;
+  for(const d in byDay){
+    const arr=byDay[d]; if(arr.length<2) continue;
+    let tot=0, wks=0;
+    for(let w=1; w<=13; w++){
+      const inW=arr.filter(s=>s.weeks.includes(w)).sort((a,b)=>a.start-b.start);
+      if(!inW.length) continue;
+      wks++;
+      let lastEnd=inW[0].end;
+      for(const s of inW.slice(1)){ if(s.start>lastEnd) tot+=s.start-lastEnd; lastEnd=Math.max(lastEnd,s.end); }
+    }
+    if(wks) gap+=tot/wks;
+  }
+  return {days:Object.keys(byDay).length, gap:Math.round(gap)};
+}
+
+// `top` adds `pri`: the same stats for just your starred modules, which are ranked first.
+export function solStats(m, top=true){
   const ss=[]; for(const code in m){ const ix=getIndex(code,m[code]); if(ix) ss.push(...ix.sessions); }
+  const stack={}; for(const t of Object.values(STACK_TYPES)) stack[t]=stackStats(ss,t);
+  let pri=null;
+  if(top){
+    const starred=Object.keys(m).filter(c=>state.starred.includes(c));
+    if(starred.length) pri=solStats(Object.fromEntries(starred.map(c=>[c,m[c]])), false);
+  }
   const byDay={};
   ss.forEach(s=>{ (byDay[s.day]=byDay[s.day]||[]).push(s); });
   // A day only "counts" if it has at least one non-lecture session (when ignoreLec is on).
@@ -103,7 +134,7 @@ export function solStats(m){
     maxDay=Math.max(maxDay,dayMin);
   }
   if(earliest===1e9) earliest=0;
-  return {days, gap, earliest, latest, contact, maxDay};
+  return {days, gap, earliest, latest, contact, maxDay, stack, pri};
 }
 // Active criteria in priority order
 export function activeCriteria(){ return state.criteria.filter(c=>c.enabled); }
@@ -117,16 +148,25 @@ export function critMetric(st, key){
     case 'estart':  return b(st.earliest);            // earlier start better
     case 'lstart':  return b(1440-st.earliest);       // later start better
     case 'efinish': return b(st.latest);              // earlier finish better
+    case 'stackLab': case 'stackTut': case 'stackLec': {
+      const t=st.stack[STACK_TYPES[key]];
+      return t.days*100 + Math.min(99, b(t.gap));      // fewer days first, then less idle time between them
+    }
     default: return 0;
   }
 }
 // Compare two solutions' stats lexicographically by active criteria; fall back to total gap.
-export function cmpStats(sa,sb){
+function cmpCrit(sa,sb){
   for(const c of activeCriteria()){
     const va=critMetric(sa,c.key), vb=critMetric(sb,c.key);
     if(va!==vb) return va-vb;
   }
-  return (sa.gap-sb.gap) || (sa.days-sb.days);
+  return 0;
+}
+// Starred modules are planned first: their own timetable is compared before everything else.
+export function cmpStats(sa,sb){
+  if(sa.pri && sb.pri){ const c=cmpCrit(sa.pri,sb.pri) || (sa.pri.gap-sb.pri.gap); if(c) return c; }
+  return cmpCrit(sa,sb) || (sa.gap-sb.gap) || (sa.days-sb.days);
 }
 export function cmpSol(a,b){ return cmpStats(solStats(a),solStats(b)); }
 export function activeRank(key){ return activeCriteria().findIndex(c=>c.key===key)+1; }
@@ -178,6 +218,7 @@ export function evalCombo(subset){
   let best=null, st=null;
   for(const m of res.sols){ const s=solStats(m); if(!best || cmpStats(s,st)<0){ best=m; st=s; } }
   return {subset, au, over: state.auLimit?Math.max(0,au-state.auLimit):0, feasible:!!best, best, st,
+    stars: subset.filter(c=>state.starred.includes(c)),
     flex:res.sols.length, capped:res.sols.length>=REC_SOL_CAP, ex:examIssues(entries.map(e=>e.code)), blocked:res.blocked};
 }
 export function cmpCombo(a,b){
@@ -185,6 +226,7 @@ export function cmpCombo(a,b){
   const ea=a.ex.clashes.length>0, eb=b.ex.clashes.length>0;
   if(ea!==eb) return ea?1:-1;
   if(a.over!==b.over) return a.over-b.over;
+  if(a.stars.length!==b.stars.length) return b.stars.length-a.stars.length;
   if(a.feasible){ const c=cmpStats(a.st,b.st); if(c) return c; }
   if(a.flex!==b.flex) return b.flex-a.flex;
   return a.ex.sameDay.length-b.ex.sameDay.length;
@@ -195,6 +237,16 @@ export function whyBetter(a,b){
   if(!b.feasible) return 'It is the only set that fits without clashes.';
   if(b.ex.clashes.length && !a.ex.clashes.length) return 'The next option has an exam clash.';
   if(b.over>a.over) return `The next option goes over your ${state.auLimit} AU limit.`;
+  if(a.stars.length>b.stars.length){
+    const extra=a.stars.filter(c=>!b.stars.includes(c));
+    return `Includes your priority module${extra.length>1?'s':''} <b>${extra.join(', ')}</b>.`;
+  }
+  if(a.st.pri && b.st.pri){
+    for(const c of activeCriteria()){
+      if(critMetric(a.st.pri,c.key)!==critMetric(b.st.pri,c.key))
+        return `Gives your priority module${state.starred.length>1?'s':''} <b>${CRIT_DEFS[c.key].short}</b>. Priority modules are planned first.`;
+    }
+  }
   for(const c of activeCriteria()){
     if(critMetric(a.st,c.key)!==critMetric(b.st,c.key)){
       const r=activeRank(c.key);

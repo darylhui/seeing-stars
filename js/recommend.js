@@ -53,7 +53,7 @@ function runRec(){
   })();
 }
 
-const modChip=(code,skip)=>`<span class="mod-chip ${skip?'skip':''}"><i style="background:${state.colorOf[code]}"></i>${esc(code)}</span>`;
+const modChip=(code,skip)=>`<span class="mod-chip ${skip?'skip':''}"><i style="background:${state.colorOf[code]}"></i>${esc(code)}${state.starred.includes(code)?ic('star','chip-star'):''}</span>`;
 
 function renderRec(results,{cantFit,truncated,total}){
   const body=$('recBody'); const lim=state.auLimit; const cons=state.cons;
@@ -84,6 +84,7 @@ function renderRec(results,{cantFit,truncated,total}){
         <div class="rec-stat"><b>${fmtH(r.st.gap)}</b><span>gaps / week</span></div>
         <div class="rec-stat"><b>${fmtMin(r.st.earliest)}</b><span>earliest start</span></div>
         <div class="rec-stat"><b>${fmtMin(r.st.latest)}</b><span>latest finish</span></div>
+        ${r.st.stack.Lab.days?`<div class="rec-stat"><b>${r.st.stack.Lab.days}</b><span>lab days</span></div>`:''}
         <div class="rec-stat"><b>${r.flex}${r.capped?'+':''}</b><span>index combos</span></div>
       </div>
       ${i===0?`<p class="rec-why">${whyBetter(r,ok[1]||results.find(x=>x!==r))}</p>`:''}

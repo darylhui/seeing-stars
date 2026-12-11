@@ -37,6 +37,7 @@
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></symbol>
   <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M4 7h16M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
   <symbol id="i-archive" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></symbol>
 </svg>
 
@@ -186,6 +187,7 @@ Index Type Group Day Time Venue Remark
       <div class="opt-section">
         <div class="opt-h">Priorities</div>
         <p class="opt-sub">Tick what matters and order by importance. Higher rows win ties.</p>
+        <div id="priNote"></div>
         <div id="critList" class="crit-list"></div>
       </div>
       <div class="opt-section">
@@ -261,7 +263,7 @@ Index Type Group Day Time Venue Remark
         <li><b>Import them.</b> Choose Core, MPE or Other, then select the files. Re-import whenever a module changes, and delete ones you no longer need from Catalog.</li>
         <li><b>Build your plan.</b> In Catalog, <b>Take</b> a module you're sure of, or mark it a <b>Candidate</b> if you're still deciding. Open a module in Plan to pick its index: green fits, red clashes.</li>
         <li><b>Let it choose.</b> Set a unit limit from the AU counter at the top. With candidates added, press <b>Recommend</b> in Plan to see which to take now and which to save for next round.</li>
-        <li><b>Optimize and export.</b> Optimize ranks clash-free index combinations by your priorities. Export a CSV with backups for every module, or a calendar file.</li>
+        <li><b>Optimize and export.</b> Optimize ranks clash-free index combinations by your priorities, such as stacking labs, then tutorials, then lectures onto as few days as possible. Star a module to have it planned first. Export a CSV with backups for every module, or a calendar file.</li>
       </ol>
       <button class="btn primary wide" id="welcomeGo">Get started</button>
     </div>

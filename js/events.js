@@ -51,9 +51,10 @@ function removeCourse(code){ state.plan=state.plan.filter(p=>p.code!==code); ren
 function deleteCourse(code){
   const course=state.catalog.get(code); if(!course) return;
   const snap={planIdx:state.plan.findIndex(p=>p.code===code), planEntry:state.plan.find(p=>p.code===code),
-    poolIdx:state.pool.indexOf(code), later:state.later.includes(code), base:state.baseline[code]};
+    poolIdx:state.pool.indexOf(code), later:state.later.includes(code), base:state.baseline[code], star:state.starred.includes(code)};
   state.catalog.delete(code);
   state.plan=state.plan.filter(p=>p.code!==code); state.pool=state.pool.filter(c=>c!==code); state.later=state.later.filter(c=>c!==code);
+  state.starred=state.starred.filter(c=>c!==code);
   delete state.baseline[code];
   renderAll();
   toast(`Deleted ${code} from your catalog.`,{actions:[{label:'Undo', fn:()=>{
@@ -62,6 +63,7 @@ function deleteCourse(code){
     if(snap.poolIdx>=0) state.pool.splice(Math.min(snap.poolIdx,state.pool.length),0,code);
     if(snap.later) state.later.push(code);
     if(snap.base) state.baseline[code]=snap.base;
+    if(snap.star) state.starred.push(code);
     renderAll();
   }}]});
 }
@@ -76,6 +78,12 @@ function wireSidebar(){
   on('[data-demote]',b=>demote(b.dataset.demote));
   on('[data-remove]',b=>removeCourse(b.dataset.remove));
   on('[data-del]',b=>deleteCourse(b.dataset.del));
+  on('[data-star]',b=>{
+    const code=b.dataset.star, on=!state.starred.includes(code);
+    state.starred=on?[...state.starred,code]:state.starred.filter(c=>c!==code);
+    renderAll();
+    if(on) toast(`${code} is now a priority module. Optimize and Recommend plan it first.`);
+  });
   on('[data-k]',b=>{state.pickK=Math.min(state.pool.length,Math.max(1,state.pickK+ +b.dataset.k));save();refreshSidebar();});
   on('[data-goto]',b=>{ if(b.dataset.goto==='import') $('importScrim').classList.add('open'); else {state.sideTab=b.dataset.goto;refreshSidebar();} });
   const rb=$('recBtn'); if(rb) rb.onclick=openRec;
@@ -197,6 +205,8 @@ export function initEvents(){
                 <span>gaps <b>${(st.gap/60).toFixed(1)}h</b></span>
                 <span>first <b>${fmtMin(st.earliest)}</b></span>
                 <span>last <b>${fmtMin(st.latest)}</b></span>
+                ${st.stack.Lab.days?`<span>labs on <b>${st.stack.Lab.days}</b> day${st.stack.Lab.days>1?'s':''}</span>`:''}
+                ${st.stack.Tut.days?`<span>tutorials on <b>${st.stack.Tut.days}</b></span>`:''}
               </div></div>
             <div class="sol-idx">${Object.keys(m).sort().map(code=>`<span style="color:${inkOf(state.colorOf[code])};border-color:${hexA(state.colorOf[code],.4)}">${esc(code)} ${esc(m[code])}</span>`).join('')}</div>
             <button class="btn ${i===0?'primary':''}" data-apply="${i}">Apply this option</button>
